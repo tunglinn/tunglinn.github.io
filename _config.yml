@@ -52,8 +52,10 @@ footer:
 # Social networks
 social_links:
   - title: linkedin
+    label: LinkedIn
     url: https://www.linkedin.com/in/tung-lin/
   - title: github
+    label: GitHub
     url: https://github.com/tunglinn
 
 # Postal address

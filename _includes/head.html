@@ -2,7 +2,7 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0A0A0B">
+  <meta name="theme-color" content="#f5f3ee">
 
   {% seo %}
 
@@ -10,41 +10,10 @@
   <link rel="canonical" href="{{ page.url | replace:'index.html','' | prepend: site.url }}">
   <link rel="alternate" type="application/rss+xml" title="{{ site.title }} RSS Feed" href="/feed.xml">
 
-  <!-- Tailwind CSS CDN (JIT, scans DOM at runtime) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            'primary':      '#00dce6',
-            'primary-dim':  '#007a80',
-            'secondary':    '#ff0090',
-            'accent':       '#00ff88',
-            'nv':           '#9b5de5',
-            'muted':        '#849495',
-            'on-surface':   '#e0e2e8',
-            'on-dim':       '#b9cacb',
-            'surface':      '#101417',
-            'surface-high': '#1c2024',
-            'cyber-bg':     '#0A0A0B',
-          },
-          fontFamily: {
-            'mono': ['"JetBrains Mono"', 'Fira Code', 'monospace'],
-            'body': ['Inter', 'system-ui', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Custom cyberpunk CSS -->
   <link rel="stylesheet" href="{{ '/style.css' | relative_url }}">
 
   {% if site.google_verify %}

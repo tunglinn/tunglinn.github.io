@@ -29,6 +29,7 @@ collections:
       - { label: Type,          name: type,         widget: hidden, default: main }
       - { label: Category,      name: category,     widget: string }
       - { label: Description,   name: description,  widget: text }
+      - { label: Archived,      name: archived,     widget: boolean, default: false, required: false, hint: "Closed station: hidden from the map, listed under Earlier stations" }
       - { label: Body,          name: body,         widget: markdown }
 
   - name: misc
@@ -47,4 +48,26 @@ collections:
       - { label: Type,          name: type,         widget: hidden, default: misc }
       - { label: Category,      name: category,     widget: string }
       - { label: Description,   name: description,  widget: text }
+      - { label: Archived,      name: archived,     widget: boolean, default: false, required: false, hint: "Closed station: hidden from the map, listed under Earlier stations" }
+      - { label: Body,          name: body,         widget: markdown }
+
+  - name: career
+    label: Career
+    folder: _posts/career
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: Layout,        name: layout,       widget: hidden, default: default }
+      - { label: Title,         name: title,        widget: string }
+      - { label: Modal ID,      name: modal-id,     widget: number, value_type: int }
+      - { label: Date,          name: date,         widget: datetime }
+      - { label: Thumbnail,     name: img,          widget: image }
+      - { label: Alt Text,      name: alt,          widget: string }
+      - { label: Project Date,  name: project-date, widget: string }
+      - { label: Type,          name: type,         widget: hidden, default: career }
+      - { label: Role,          name: role,         widget: string, required: false }
+      - { label: Current role,  name: current,      widget: boolean, default: false, required: false }
+      - { label: Category,      name: category,     widget: string }
+      - { label: Description,   name: description,  widget: text }
+      - { label: Archived,      name: archived,     widget: boolean, default: false, required: false, hint: "Closed station: hidden from the map, listed under Earlier stations" }
       - { label: Body,          name: body,         widget: markdown }

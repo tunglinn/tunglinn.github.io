@@ -1,0 +1,14 @@
+{% assign st = include.station %}
+{% assign ext = false %}{% if st.url contains '://' %}{% assign ext = true %}{% endif %}
+<li class="strip-stop{% if include.terminus %} is-terminus{% endif %}">
+  <a href="{{ st.url }}" class="strip-link"{% if ext %} target="_blank" rel="noopener"{% endif %}>
+    <span class="code">{{ include.code }}</span>
+    <span class="strip-name">{{ st.title | default: st.name }}</span>
+  </a>
+  {% if st.date or st.category or st.role %}
+  <div class="strip-meta">{% if st.date %}{{ st.date | date: "%Y" }}{% if st.current %}–present{% endif %}{% endif %}{% if st.role %} · {{ st.role }}{% elsif st.category %} · {{ st.category | split: ", " | first }}{% endif %}</div>
+  {% endif %}
+  {% assign blurb = st.description | default: st.desc %}
+  {% if blurb %}<p class="strip-desc">{{ blurb }}</p>{% endif %}
+  {% if st.project_url %}<a class="strip-live" href="{{ st.project_url }}" target="_blank" rel="noopener">Ride it live ↗</a>{% endif %}
+</li>
