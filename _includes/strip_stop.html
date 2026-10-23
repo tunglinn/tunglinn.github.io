@@ -1,6 +1,6 @@
 {% assign st = include.station %}
 {% assign ext = false %}{% if st.url contains '://' %}{% assign ext = true %}{% endif %}
-<li class="strip-stop{% if include.terminus %} is-terminus{% endif %}">
+<li class="strip-stop{% if include.latest %} is-latest{% endif %}">
   <a href="{{ st.url }}" class="strip-link"{% if ext %} target="_blank" rel="noopener"{% endif %}>
     <span class="code">{{ include.code }}</span>
     <span class="strip-name">{{ st.title | default: st.name }}</span>

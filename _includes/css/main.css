@@ -214,27 +214,35 @@ img { max-width: 100%; display: block; }
 
 .stn-hit { fill: transparent; }
 .stn-dot { fill: #fff; stroke-width: 4.5; transition: r 0.15s ease; }
-.stn-dot.is-terminus { stroke: var(--ink); stroke-width: 5; }
+.stn-dot.is-latest { stroke-width: 5.5; }
+.stn-halo {
+  opacity: 0.22;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo 2.4s ease-in-out infinite;
+}
+@keyframes halo { 50% { transform: scale(1.35); opacity: 0.08; } }
+.no-motion .stn-halo { animation: none; }
 .stn:hover .stn-dot, .stn:focus-visible .stn-dot { r: 12; }
 
-.stn-name, .stn-meta, .hub-name, .hub-sub, .you-are-here text {
+.stn-name, .stn-meta, .hub-name, .hub-sub {
   paint-order: stroke;
   stroke: #fff;
   stroke-width: 5px;
   stroke-linejoin: round;
 }
 .stn-name { font: 600 21px var(--font-sign); fill: var(--ink); }
-.stn-name.is-terminus { font-weight: 800; font-size: 23px; }
+.stn-name.is-latest { font-weight: 800; font-size: 23px; }
 .stn-meta { font: 500 15px var(--font-sign); fill: var(--muted); }
 .stn-code { font: 700 14.5px var(--font-sign); fill: #fff; letter-spacing: 0.03em; }
 .stn:hover .stn-name, .stn:focus-visible .stn-name { text-decoration: underline; text-decoration-thickness: 2px; }
 
-.hub-pill { fill: #fff; stroke: var(--ink); stroke-width: 5; }
-.hub-name { font: 800 30px var(--font-sign); fill: var(--ink); }
-.hub-sub { font: 700 11px var(--font-sign); letter-spacing: 0.2em; fill: var(--muted); }
+.hub-pill { fill: #fff; stroke: var(--ink); stroke-width: 6; }
+.hub-inner { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.hub-name { font: 800 36px var(--font-sign); fill: var(--ink); }
+.hub-sub { font: 700 12px var(--font-sign); letter-spacing: 0.18em; fill: var(--ink-2); }
+.hub-job:hover .stn-name, .hub-job:focus-visible .stn-name { text-decoration: underline; text-decoration-thickness: 2px; }
 .hub:hover .hub-pill, .hub:focus-visible .hub-pill { fill: var(--paper); }
-.you-are-here circle { fill: #e3002c; }
-.you-are-here text { font: 600 14px var(--font-sign); fill: var(--ink-2); }
 
 .map-line { transition: opacity 0.2s ease; }
 .has-focus .map-line:not(.is-focus) { opacity: 0.22; }
@@ -350,7 +358,8 @@ img { max-width: 100%; display: block; }
   background: #fff;
   border: 4.5px solid var(--line);
 }
-.strip-stop.is-terminus::before { border-color: var(--ink); }
+.strip-stop.is-latest::before { box-shadow: 0 0 0 6px color-mix(in srgb, var(--line) 22%, transparent); }
+.strip-stop.is-latest .strip-name { font-weight: 800; font-size: 20px; }
 .strip-link {
   display: inline-flex;
   align-items: center;

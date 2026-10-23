@@ -36,20 +36,20 @@ layout: default
   <h2 class="section-title">Line guide</h2>
   <div class="line-grid">
     {% for line in site.data.lines %}
-    {% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" %}{% endif %}
+    {% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" | reverse %}{% endif %}
     <article class="line-col{% if line.style == "rail" %} line-rail{% endif %}" id="line-{{ line.id }}" style="--line: {{ line.color }}">
       <header class="line-head">
         <span class="line-pill"><span class="line-pill-code">{{ line.code }}</span>{{ line.name }} Line</span>
         <p>{{ line.blurb }}</p>
       </header>
       {% assign active = stations | where_exp: "s", "s.archived != true" %}
-      {% assign last_active = active | last %}
+      {% assign first_active = active | first %}
       <ol class="strip">
         {% for st in stations %}
         {% if st.archived %}{% continue %}{% endif %}
-        {% capture code %}{{ line.code }}{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}{% endcapture %}
-        {% assign is_last = false %}{% if st.url == last_active.url %}{% assign is_last = true %}{% endif %}
-        {% include strip_stop.html station=st code=code terminus=is_last %}
+        {% capture code %}{% include station_code.html line=line count=stations.size index=forloop.index0 %}{% endcapture %}
+        {% assign is_latest = false %}{% unless line.stations %}{% if st.url == first_active.url %}{% assign is_latest = true %}{% endif %}{% endunless %}
+        {% include strip_stop.html station=st code=code latest=is_latest %}
         {% endfor %}
       </ol>
       {% if active.size < stations.size %}
@@ -58,7 +58,7 @@ layout: default
         <ol class="strip">
           {% for st in stations %}
           {% unless st.archived %}{% continue %}{% endunless %}
-          {% capture code %}{{ line.code }}{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}{% endcapture %}
+          {% capture code %}{% include station_code.html line=line count=stations.size index=forloop.index0 %}{% endcapture %}
           {% include strip_stop.html station=st code=code %}
           {% endfor %}
         </ol>
@@ -72,13 +72,13 @@ layout: default
 <script>
   window.METRO = { lines: [
     {% for line in site.data.lines %}
-    {% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" %}{% endif %}
+    {% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" | reverse %}{% endif %}
     { "id": {{ line.id | jsonify }}, "style": {{ line.style | default: "metro" | jsonify }}, "code": {{ line.code | jsonify }}, "name": {{ line.name | jsonify }}, "color": {{ line.color | jsonify }}, "stations": [
       {% assign sep = "" %}
       {% for st in stations %}
       {% if st.archived %}{% continue %}{% endif %}
       {{ sep }}{
-        "code": "{{ line.code }}{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}",
+        "code": "{% include station_code.html line=line count=stations.size index=forloop.index0 %}",
         "name": {{ st.title | default: st.name | jsonify }},
         "url": {{ st.url | jsonify }},
         "ext": {% if st.url contains '://' %}true{% else %}false{% endif %},

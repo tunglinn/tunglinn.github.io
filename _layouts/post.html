@@ -3,13 +3,13 @@ layout: default
 ---
 {% assign line = site.data.lines | where: "type", page.type | first %}
 {% unless line %}{% assign line = site.data.lines | first %}{% endunless %}
-{% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" %}{% endif %}
+{% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" | reverse %}{% endif %}
 
 {% assign idx = nil %}
 {% for st in stations %}{% if st.url == page.url %}{% assign idx = forloop.index0 %}{% endif %}{% endfor %}
 {% if idx != nil %}
   {% assign num = idx | plus: 1 %}
-  {% capture code %}{{ line.code }}{% if num < 10 %}0{% endif %}{{ num }}{% endcapture %}
+  {% capture code %}{% include station_code.html line=line count=stations.size index=idx %}{% endcapture %}
   {% if idx > 0 %}{% assign prev_i = idx | minus: 1 %}{% assign prev = stations[prev_i] %}{% endif %}
   {% assign next = stations[num] %}
 {% else %}
@@ -91,7 +91,7 @@ layout: default
         <li class="hstrip-stop{% if forloop.index0 == idx %} is-here{% endif %}{% if st.archived %} is-closed{% endif %}">
           <a href="{{ st.url }}"{% if ext %} target="_blank" rel="noopener"{% endif %}{% if forloop.index0 == idx %} aria-current="page"{% endif %}>
             <span class="hstrip-dot" aria-hidden="true"></span>
-            <span class="code">{{ line.code }}{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>
+            <span class="code">{% include station_code.html line=line count=stations.size index=forloop.index0 %}</span>
             <span class="hstrip-name">{{ st.title | default: st.name }}</span>
             {% if forloop.index0 == idx %}<span class="hstrip-here">You are here</span>{% endif %}
           </a>
