@@ -1,0 +1,9 @@
+<ul class="cards">
+{% assign items = include.items | sort: "date" | reverse %}
+{% for i in items %}<li><a href="{{ i.url | relative_url }}">
+  {% if i.image %}<img src="{{ i.image | relative_url }}" alt="" loading="lazy">{% else %}<div class="noimg"></div>{% endif %}
+  <b>{{ i.title }}</b></a>
+  <small>{{ i.description }}</small>
+  {% if i.updates %}<small>{{ i.updates.first.date }} · {{ i.updates.first.text }}</small>{% endif %}
+  {% if i.org %}<small>{% include meta.html i=i %}</small>{% endif %}</li>
+{% endfor %}</ul>

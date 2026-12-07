@@ -1,0 +1,25 @@
+---
+title: Sitemap
+permalink: /sitemap/
+---
+<h1>Sitemap</h1>
+<pre class="mermaid">
+flowchart LR
+  home["<b>Home</b><br>job<br>location<br>goals<br>reading"]
+  portfolio["<b>Portfolio</b> ({{ site.portfolio.size }})<br>title<br>image<br>role<br>org<br>dates<br>description"]
+  resume["<b>Resume</b><br>body<br>pdf"]
+  project["<b>Passion Project</b> ({{ site.projects.size }})<br>title<br>image<br>description<br>demo<br>repo"]
+  update["<b>Status update</b><br>date<br>text<br>commit"]
+  post["<b>Notebook post</b> ({{ site.posts.size }})<br>title<br>date<br>body"]
+  home --> portfolio
+  home --> resume
+  home --> project --> update
+  home --> post
+</pre>
+
+<ul>
+  <li><a href="{{ '/' | relative_url }}">Home</a></li>
+{% for n in site.nav %}  <li><a href="{{ n.url | relative_url }}">{{ n.title }}</a>
+  {% if n.collection %}<ul>{% for i in site[n.collection] %}<li><a href="{{ i.url | relative_url }}">{{ i.title }}</a></li>{% endfor %}</ul>{% endif %}</li>
+{% endfor %}</ul>
+<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";</script>

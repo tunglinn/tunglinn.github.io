@@ -1,95 +1,17 @@
 ---
-layout: default
+landing: true
 ---
-{% assign station_total = 0 %}
-{% for line in site.data.lines %}
-  {% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type %}{% endif %}
-  {% assign active = stations | where_exp: "s", "s.archived != true" %}
-  {% assign station_total = station_total | plus: active.size %}
-{% endfor %}
-
-<section class="hero wrap">
-  <p class="eyebrow">Interchange · Taipei — Bay Area — Los Angeles</p>
-  <h1>{{ site.title }}</h1>
-  <p class="lede">Data analyst and transportation enthusiast. I build maps, data pipelines and web tools for transit, parking reform and cities that work for everyone.</p>
-  <p class="hero-stats">{{ site.data.lines | size }} lines · {{ station_total }} stations<span class="hero-hint"> · Hover a station to preview, click to ride.</span></p>
+{% assign now = site.data.now %}
+<section>
+  <h2>Now</h2>
+  <p>{{ now.job }} · {{ now.location }}</p>
 </section>
-
-<section class="map-wrap wrap" id="map" aria-label="System map">
-  <div class="map-frame">
-    <svg id="metro-map" role="img" aria-labelledby="map-title" xmlns="http://www.w3.org/2000/svg">
-      <title id="map-title">System map: {{ site.title }}'s projects and experience arranged as metro lines</title>
-    </svg>
-    <div class="map-card" id="map-card" hidden></div>
-    <div class="map-legend">
-      <div class="map-legend-title">Lines</div>
-      <ul>
-        {% for line in site.data.lines %}
-        <li><a href="#line-{{ line.id }}" class="legend-item {% if line.style == "rail" %}line-rail{% endif %}" style="--line: {{ line.color }}"><span class="legend-bar"></span><span class="code">{{ line.code }}</span> {{ line.name }}</a></li>
-        {% endfor %}
-      </ul>
-    </div>
-  </div>
+<section>
+  <h2>Goals</h2>
+  <ul>{% for g in now.goals %}<li>{{ g }}</li>{% endfor %}</ul>
 </section>
-
-<section class="lines wrap" id="lines">
-  <h2 class="section-title">Line guide</h2>
-  <div class="line-grid">
-    {% for line in site.data.lines %}
-    {% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" | reverse %}{% endif %}
-    <article class="line-col{% if line.style == "rail" %} line-rail{% endif %}" id="line-{{ line.id }}" style="--line: {{ line.color }}">
-      <header class="line-head">
-        <span class="line-pill"><span class="line-pill-code">{{ line.code }}</span>{{ line.name }} Line</span>
-        <p>{{ line.blurb }}</p>
-      </header>
-      {% assign active = stations | where_exp: "s", "s.archived != true" %}
-      {% assign first_active = active | first %}
-      <ol class="strip">
-        {% for st in stations %}
-        {% if st.archived %}{% continue %}{% endif %}
-        {% capture code %}{% include station_code.html line=line count=stations.size index=forloop.index0 %}{% endcapture %}
-        {% assign is_latest = false %}{% unless line.stations %}{% if st.url == first_active.url %}{% assign is_latest = true %}{% endif %}{% endunless %}
-        {% include strip_stop.html station=st code=code latest=is_latest %}
-        {% endfor %}
-      </ol>
-      {% if active.size < stations.size %}
-      <div class="strip-closed">
-        <h3 class="strip-closed-title">Earlier stations</h3>
-        <ol class="strip">
-          {% for st in stations %}
-          {% unless st.archived %}{% continue %}{% endunless %}
-          {% capture code %}{% include station_code.html line=line count=stations.size index=forloop.index0 %}{% endcapture %}
-          {% include strip_stop.html station=st code=code %}
-          {% endfor %}
-        </ol>
-      </div>
-      {% endif %}
-    </article>
-    {% endfor %}
-  </div>
+<section>
+  <h2>Latest read</h2>
+  <p><a href="{{ now.reading.link }}"><i>{{ now.reading.title }}</i></a>, {{ now.reading.author }}</p>
+  <blockquote>{{ now.reading.comment }}</blockquote>
 </section>
-
-<script>
-  window.METRO = { lines: [
-    {% for line in site.data.lines %}
-    {% if line.stations %}{% assign stations = line.stations %}{% else %}{% assign stations = site.posts | where: "type", line.type | sort: "date" | reverse %}{% endif %}
-    { "id": {{ line.id | jsonify }}, "style": {{ line.style | default: "metro" | jsonify }}, "code": {{ line.code | jsonify }}, "name": {{ line.name | jsonify }}, "color": {{ line.color | jsonify }}, "stations": [
-      {% assign sep = "" %}
-      {% for st in stations %}
-      {% if st.archived %}{% continue %}{% endif %}
-      {{ sep }}{
-        "code": "{% include station_code.html line=line count=stations.size index=forloop.index0 %}",
-        "name": {{ st.title | default: st.name | jsonify }},
-        "url": {{ st.url | jsonify }},
-        "ext": {% if st.url contains '://' %}true{% else %}false{% endif %},
-        "year": {% if st.date %}"{{ st.date | date: "%Y" }}{% if st.current %}–present{% endif %}"{% else %}null{% endif %},
-        "meta": {% if st.role %}{{ st.role | jsonify }}{% elsif st.category %}{{ st.category | split: ", " | first | jsonify }}{% else %}null{% endif %},
-        "desc": {{ st.description | default: st.desc | jsonify }},
-        "img": {% if st.img %}{{ '/img/portfolio/' | append: st.img | relative_url | jsonify }}{% else %}null{% endif %}
-      }{% assign sep = "," %}
-      {% endfor %}
-    ]}{% unless forloop.last %},{% endunless %}
-    {% endfor %}
-  ]};
-</script>
-<script src="{{ '/js/metro-map.js' | relative_url }}" defer></script>
