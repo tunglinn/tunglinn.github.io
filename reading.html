@@ -1,0 +1,11 @@
+---
+title: Reading
+permalink: /reading/
+---
+{% assign now = site.data.reading | where_exp: "r", "r.finished == nil" %}
+{% assign done = site.data.reading | where_exp: "r", "r.finished" | sort: "finished" | reverse %}
+<h1>Reading</h1>
+<h2>Now</h2>
+<ul class="updates">{% for r in now %}<li>{% include read.html r=r %}</li>{% endfor %}</ul>
+{% if done.size > 0 %}<h2>Finished</h2>
+<ul class="updates">{% for r in done %}<li>{% include read.html r=r %}</li>{% endfor %}</ul>{% endif %}

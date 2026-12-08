@@ -1,0 +1,3 @@
+<p>{% if include.r.link %}<a href="{{ include.r.link }}"><i>{{ include.r.title }}</i></a>{% else %}<i>{{ include.r.title }}</i>{% endif %}, {{ include.r.author }}
+  <small>{{ include.r.type }}{% if include.r.finished %} · finished {{ include.r.finished }}{% endif %}</small></p>
+{% if include.r.comment %}<blockquote>{{ include.r.comment }}</blockquote>{% endif %}

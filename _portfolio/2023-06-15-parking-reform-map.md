@@ -1,6 +1,5 @@
 ---
 title: Parking Reform Map
-date: 2023-06-15
 image: /img/parking-reform-map.webp
 org: Parking Reform Network
 dates: 2023

@@ -7,10 +7,10 @@ nav a { color: var(--ink); text-decoration: none; }
 nav a[aria-current] { text-decoration: underline; }
 h1 { font-size: 1.6rem; margin: 2rem 0 .25rem; }
 h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
-.meta, footer, time, li small { color: var(--mute); font-size: .9rem; }
+.meta, footer, time, small { color: var(--mute); font-size: .9rem; }
 ul.updates { list-style: none; padding: 0; }
 ul.updates li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
-li small { display: block; }
+small { display: block; }
 time { margin-right: .5rem; font-variant-numeric: tabular-nums; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); }
 footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }

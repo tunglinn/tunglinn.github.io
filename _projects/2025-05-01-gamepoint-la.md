@@ -1,6 +1,5 @@
 ---
 title: GamePoint LA
-date: 2025-05-01
 description: Browser match recorder. Mark each point, export clips with a scoreboard overlay. Nothing leaves your device.
 demo: https://tunglinn.github.io/gamepoint-la
 repo: https://github.com/tunglinn/gamepoint-la

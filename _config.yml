@@ -4,8 +4,8 @@ permalink: /notebook/:title/
 exclude: [CLAUDE.md, README.md]
 
 collections:
-  portfolio: { output: true }
-  projects: { output: true }
+  portfolio: { output: true, permalink: "/:collection/:title/" }
+  projects: { output: true, permalink: "/:collection/:title/" }
 
 defaults:
   - scope: { path: "" }
@@ -22,4 +22,5 @@ nav:
   - { title: Resume, url: /resume/ }
   - { title: Passion Projects, url: /projects/, collection: projects }
   - { title: Notebook, url: /notebook/, collection: posts }
+  - { title: Reading, url: /reading/ }
   - { title: Sitemap, url: /sitemap/ }

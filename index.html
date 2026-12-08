@@ -11,7 +11,7 @@ landing: true
   <ul>{% for g in now.goals %}<li>{{ g }}</li>{% endfor %}</ul>
 </section>
 <section>
-  <h2>Latest read</h2>
-  <p><a href="{{ now.reading.link }}"><i>{{ now.reading.title }}</i></a>, {{ now.reading.author }}</p>
-  <blockquote>{{ now.reading.comment }}</blockquote>
+  <h2>Reading</h2>
+  {% assign r = site.data.reading | where_exp: "r", "r.finished == nil" | first %}
+  {% include read.html r=r %}
 </section>

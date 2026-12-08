@@ -11,8 +11,9 @@ Plain Jekyll on GitHub Pages. No theme, no build step, no npm.
 
 ## Where things live
 - Landing: _data/now.yml
-- Projects: _projects/<name>.md (image, description, demo, repo, updates)
-- Portfolio: _portfolio/<name>.md (image, role, org, dates, description)
+- Reading: _data/reading.yml (newest first; add finished: date when done)
+- Projects: _projects/YYYY-MM-DD-<name>.md (image, description, demo, repo, updates)
+- Portfolio: _portfolio/YYYY-MM-DD-<name>.md (image, role, org, dates, description)
 - Notebook: _posts/YYYY-MM-DD-title.md
 - Nav: _config.yml
 

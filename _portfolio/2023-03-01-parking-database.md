@@ -1,6 +1,5 @@
 ---
 title: Parking Database
-date: 2023-03-01
 image: /img/parking-database.webp
 org: Parking Reform Network
 dates: 2023
