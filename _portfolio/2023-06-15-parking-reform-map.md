@@ -1,6 +1,5 @@
 ---
 title: Parking Reform Map
-image: /img/parking-reform-map.webp
 org: Parking Reform Network
 dates: 2023
 description: Moved the map from Shiny (R) to JavaScript and Leaflet, with CI/CD and a UX overhaul.

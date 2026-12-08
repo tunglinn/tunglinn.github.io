@@ -1,6 +1,5 @@
 ---
 title: Parking Database
-image: /img/parking-database.webp
 org: Parking Reform Network
 dates: 2023
 description: Designed and filled a new US parking minimums database.

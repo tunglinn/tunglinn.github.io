@@ -1,7 +1,7 @@
 <ul class="cards">
 {% assign items = include.items | sort: "date" | reverse %}
-{% for i in items %}<li><a href="{{ i.url | relative_url }}">
-  {% if i.image %}<img src="{{ i.image | relative_url }}" alt="" loading="lazy">{% else %}<div class="noimg"></div>{% endif %}
+{% for i in items %}{% assign updated = i.updates.first.date | default: i.date %}<li data-updated="{{ updated | date: '%Y-%m-%d' }}" data-started="{{ i.date | date: '%Y-%m-%d' }}" data-name="{{ i.title | escape }}"><a href="{{ i.url | relative_url }}">
+  {% include image.html i=i placeholder=true %}
   <b>{{ i.title }}</b></a>
   <small>{{ i.description }}</small>
   {% if i.updates %}<small>{{ i.updates.first.date }} · {{ i.updates.first.text }}</small>{% endif %}

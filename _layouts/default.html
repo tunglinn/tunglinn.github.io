@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
-<link rel="stylesheet" href="{{ '/style.css' | relative_url }}">
+{% capture map_path %}/img/maps/{{ site.data.now.location | slugify }}.svg{% endcapture %}{% assign map = site.static_files | where: "path", map_path | first %}
+{% if map %}<style>:root { --map: url("{{ map.path | relative_url }}"); }</style>{% endif %}
+<link rel="stylesheet" href="{{ '/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
 <body{% if page.landing %} class="landing"{% endif %}>
 <nav>
@@ -14,6 +16,6 @@
 <main>
 {{ content }}
 </main>
-<footer>Last updated {{ site.time | date: "%B %-d, %Y" }}</footer>
+<footer>Last updated {{ site.time | date: "%B %-d, %Y" }} · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
 </body>
 </html>

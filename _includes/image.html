@@ -1,0 +1,8 @@
+{% assign img = site.static_files | where_exp: "f", "f.basename == include.i.slug" | where_exp: "f", "f.path contains '/img/'" | first %}
+{% if img %}<img{% if include.class %} class="{{ include.class }}"{% endif %} src="{{ img.path | relative_url }}" alt="" loading="lazy">
+{% elsif include.placeholder %}
+{% comment %} Same project, same view: offset into the Taipei map from the title length and date. {% endcomment %}
+{% assign day = include.i.date | date: "%Y%j" | plus: 0 %}{% assign len = include.i.title | size %}
+{% assign x = day | times: 37 | plus: len | times: 13 | modulo: 101 %}{% assign y = day | times: 17 | plus: len | times: 29 | modulo: 101 %}
+<div class="noimg" role="img" aria-label="Work in progress" style="background-position: center, {{ x }}% {{ y }}%"></div>
+{% endif %}

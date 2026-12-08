@@ -2,6 +2,23 @@
 landing: true
 ---
 {% assign now = site.data.now %}
+{% capture map_path %}/img/maps/{{ now.location | slugify }}.svg{% endcapture %}
+{% assign map = site.static_files | where: "path", map_path | first %}
+{% capture metro_path %}/img/maps/{{ now.location | slugify }}-metro.svg{% endcapture %}
+{% assign metro = site.static_files | where: "path", metro_path | first %}
+{% assign city = now.location | split: "," | first %}
+{% if map %}<div class="banner" role="img" aria-label="Street map of {{ now.location }}"><span id="clock">{{ city }}</span></div>
+<script>
+{
+  {% if metro %}// Load the metro map as a fresh copy each visit, so the lines draw in again on every refresh
+  fetch("{{ metro.path | relative_url }}").then(r => r.blob()).then(b =>
+    document.querySelector(".banner").style.setProperty("--metro", `url(${URL.createObjectURL(b)})`));
+  {% endif %}const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "{{ now.timezone }}", hour: "numeric", minute: "2-digit" });
+  const tick = () => document.getElementById("clock").textContent = "{{ city }} · " + fmt.format(new Date());
+  tick();
+  setInterval(tick, 30000);
+}
+</script>{% endif %}
 <section>
   <h2>Now</h2>
   <p>{{ now.job }} · {{ now.location }}</p>

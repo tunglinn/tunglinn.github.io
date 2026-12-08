@@ -3,4 +3,20 @@ title: Passion Projects
 permalink: /projects/
 ---
 <h1>Passion Projects</h1>
+<label class="sort">Sort by <select id="sort">
+  <option value="updated">Last updated</option>
+  <option value="started">Started</option>
+  <option value="name">Name</option>
+</select></label>
 {% include cards.html items=site.projects %}
+<script>
+const list = document.querySelector(".cards"), sel = document.getElementById("sort");
+function sort() {
+  const k = sel.value;
+  [...list.children]
+    .sort((a, b) => k === "name" ? a.dataset.name.localeCompare(b.dataset.name) : b.dataset[k].localeCompare(a.dataset[k]))
+    .forEach(li => list.append(li));
+}
+sel.onchange = sort;
+sort();
+</script>

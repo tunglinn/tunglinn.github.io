@@ -17,7 +17,7 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 
 /* Landing: one screen, no scroll */
 .landing { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-.landing main { flex: 1; display: grid; align-content: center; gap: 1.25rem; }
+.landing main { flex: 1; display: grid; align-content: start; gap: 1.25rem; padding-top: 1.5rem; }
 .landing h2 { margin: 0 0 .25rem; }
 .landing p, .landing ul { margin: 0; }
 .landing footer { margin-top: 0; }
@@ -27,3 +27,10 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 .cards a { color: var(--ink); text-decoration: none; }
 .cards img, .cards .noimg, .hero { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--line); border-radius: 4px; margin-bottom: .5rem; }
 .hero { margin-top: 1.5rem; }
+.cards .noimg { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='52' width='48' height='6' rx='2' fill='%23d9480f'/><polygon points='22,52 42,52 34,8 30,8' fill='%23fd7e14'/><polygon points='27.8,20 36.2,20 37.3,26 26.7,26' fill='white'/><polygon points='25.3,34 38.7,34 39.8,40 24.2,40' fill='white'/></svg>"), var(--map, none); background-size: 56px 56px, 200%; background-repeat: no-repeat; }
+.sort { display: block; margin-bottom: 1rem; color: var(--mute); font-size: .9rem; }
+.sort select { font: inherit; color: var(--ink); padding: .25rem; }
+
+/* Landing banner: street and metro map of where I am, with local time */
+.banner { position: relative; height: clamp(6rem, 22vh, 12rem); border-radius: 4px; background: var(--metro, none) center / cover, var(--map) center / cover; }
+.banner span { position: absolute; left: .6rem; bottom: .6rem; padding: .1rem .5rem; border-radius: 3px; background: rgb(255 255 255 / .85); color: var(--mute); font-size: .8rem; font-variant-numeric: tabular-nums; }

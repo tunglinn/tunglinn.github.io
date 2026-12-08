@@ -1,6 +1,7 @@
 # Everything on the landing page. Edit here only.
 job: Urban Data Analyst, CityScienceLab (MIT MediaLab)
 location: Taipei, Taiwan
+timezone: Asia/Taipei  # for the clock on the map
 goals:
   - Find mentorship, at work or in grad school
   - Live with clarity
