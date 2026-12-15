@@ -1,0 +1,581 @@
+---
+title: Housing Policy Matcher
+dates: 2026
+description: Rate your city's housing problems and find which of 50 cities in UN-Habitat's World Cities Report 2026 faced the same ones, and which of their policies worked.
+layout: none
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match Housing Challenges to Policies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact, like a planning office's reference sheet
+   IDEA a zoning-map legend: you tick the conditions on your ground, the map key returns the places that look like yours
+   PICTURE the live ranked match bars, drawn large, each opening into what worked and what failed
+   COLOUR land white-cream ground, sea-blue panel, ink, contour brown for mixed, route magenta for failed, deep teal for worked
+   TYPE Overpass 800 titles + Overpass text
+   LAYOUT laptop: challenge legend left 340px, ranking right; below, full-width worked / failed columns. phone: title, results, then challenges */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eef1);--sea:light-dark(#bfe3ee,#173643);--panel:light-dark(#ffffff,#122833);--rule:light-dark(#d5dcd8,#2a4552);--mute:light-dark(#4d5f68,#9fb4bd);--w:light-dark(#0b7a5a,#4fd0a6);--f:light-dark(#d6127e,#ff6db5);--m:light-dark(#a8551b,#e59a5e);--bar:light-dark(#13242e,#bfe3ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--sea);padding-bottom:20px}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-weight:800;font-size:22px;line-height:1.2;margin:0 0 12px}
+h3{font-size:16px;margin:0 0 6px}
+.lede{max-width:68ch;margin:0;color:var(--ink)}
+.small{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
+.legend{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-weight:800;font-size:14px;margin-bottom:6px;padding:0}
+.chip{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:8px;cursor:pointer;line-height:1.25}
+.chip:hover{background:color-mix(in srgb,var(--sea) 55%,transparent)}
+.chip input{width:20px;height:20px;flex:none;accent-color:var(--ink);margin:0}
+.chip:has(input:checked){background:var(--sea);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--ink);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:var(--sea)}
+button:focus-visible,select:focus-visible,.chip:has(input:focus-visible),.case>button:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+.preset{font-size:14px;padding:6px 12px}
+label.sel{display:block;font-weight:800;font-size:14px;margin:4px 0 6px}
+select{width:100%}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.big{font-weight:800;font-size:clamp(40px,6vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.list{display:grid;gap:8px}
+.case{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.case>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 4.2em;gap:4px 14px;width:100%;padding:12px 16px;cursor:pointer;min-height:44px}
+.case>button:hover{background:color-mix(in srgb,var(--sea) 40%,transparent)}
+.nm{font-weight:800}
+.nm span{font-weight:400;color:var(--mute)}
+.pct{font-weight:800;font-size:22px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center}
+.track{height:10px;background:color-mix(in srgb,var(--sea) 70%,transparent);border-radius:5px;overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:5px;transition:width .35s ease}
+.shared{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.detail{padding:4px 16px 16px;border-top:1px solid var(--rule)}
+.detail p{margin:10px 0}
+.pol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pol li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:10px}
+.tag{font-size:13px;font-weight:800;border-radius:6px;padding:2px 0;text-align:center;align-self:start;color:#fff;white-space:nowrap}
+.tw{background:var(--w)}.tf{background:var(--f)}.tm{background:var(--m)}
+:root:not([data-theme=light]) .tag{color:light-dark(#fff,#0d1c24)}
+.why{color:var(--mute);font-size:15px}
+.empty{background:var(--panel);border:1px dashed var(--mute);border-radius:10px;padding:24px}
+.lower{border-top:1px solid var(--rule)}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.rate{display:grid;gap:4px;margin-bottom:10px}
+.rate>span{font-size:15px;line-height:1.3}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;cursor:pointer;text-align:center;line-height:1.2;padding:0 4px}
+.seg label+label{border-left:1px solid var(--rule)}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:800}
+.seg label:has(input[value="1"]:checked){background:var(--sea);color:var(--ink)}
+.seg label:has(input:focus-visible){outline:3px solid var(--f);outline-offset:-3px}
+.what{margin:4px 0 0}
+.lab{display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px;margin:6px 0 0;font-size:15px}
+.lab dt{color:var(--mute);font-size:13px;padding-top:2px}
+.lab dd{margin:0}
+.filt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:800}
+.none{color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+thead th{text-align:left;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 12px;vertical-align:bottom;font-weight:600}
+td{border-bottom:1px solid var(--rule);padding:12px;vertical-align:top}
+td.pn{width:34%}
+td.pn b{font-size:16px;line-height:1.3;display:block}
+.also{font-size:13px;color:var(--mute);margin-top:6px}
+td.wh{width:22%;font-size:14px}
+td.wh b{display:block;font-size:15px;line-height:1.3}
+td.wh .pc{font-weight:800;white-space:nowrap}
+td.wh .small{margin-top:4px}
+td.res{width:6.5em}
+.tk{font-size:13px;margin-top:6px;color:var(--mute)}
+tr.grp th{background:var(--sea);text-align:left;padding:14px 12px;font-weight:400;border-top:14px solid var(--bg)}
+tbody:first-of-type tr.grp th{border-top:0}
+.gname{font-weight:800;font-size:19px;margin-right:10px}
+.gpct{font-weight:800;white-space:nowrap}
+.gsit{margin-top:4px;max-width:80ch}
+.gmeta{font-size:13px;margin-top:4px;color:var(--ink)}
+.pol.tv{gap:0}
+.pol.tv li{grid-template-columns:4.6em 14px minmax(0,1fr);gap:12px;padding-bottom:16px}
+.pol.tv .tag{display:inline-block;padding:2px 8px;margin:0 8px 4px 0;vertical-align:1px}
+.ty{font-size:13px;font-weight:800;text-align:right;padding-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rail{position:relative}
+.rail::before{content:"";position:absolute;left:6px;top:4px;bottom:-20px;width:2px;background:var(--rule)}
+.pol.tv li:last-child .rail::before{display:none}
+.rail i{position:absolute;left:0;top:4px;width:14px;height:14px;border-radius:50%;border:2px solid var(--panel)}
+.tk a{color:inherit}
+.pol b a{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+a.yl{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.flab{font-weight:800;font-size:14px;margin:0 0 6px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.results{order:-1}}
+@media(max-width:600px){.pol.tv li{grid-template-columns:4.2em 14px minmax(0,1fr);gap:8px}.ty{white-space:normal}.pol li{grid-template-columns:minmax(0,1fr)}.tag{justify-self:start;padding:2px 8px}.lab{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack tr.grp{display:block;padding:0}.stack tr.grp th{display:block}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;border:0;padding:4px 0;width:auto}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Which cities have faced your city's housing problems?</h1>
+<p class="lede">Rate how serious each challenge is in your city. The tool ranks 50 cities and programmes from UN-Habitat's <i>World Cities Report 2026</i> by how closely their challenges match yours, then shows which policies worked or failed there, and why.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="grid">
+<aside class="legend" aria-label="Your city's challenges">
+<h2>Your city's challenges</h2>
+<p class="small" style="margin-top:0">Major problems count double in the match.</p>
+<div id="controls"></div>
+<label class="sel" for="ctx">Income level of your country</label>
+<select id="ctx">
+<option value="">Any (ignore)</option>
+<option value="H">High income</option>
+<option value="M">Middle income</option>
+<option value="L">Low or lower-middle income</option>
+</select>
+<div class="row" style="margin-top:14px"><button id="clear" type="button">Clear all</button></div>
+</aside>
+
+<section class="results" aria-live="polite">
+<div class="head">
+<div><div class="small">Closest match</div><div id="topName" class="nm" style="font-size:20px"></div></div>
+<div class="big" id="topPct"></div>
+</div>
+<div class="list" id="list"></div>
+<div class="row" style="margin-top:12px"><button id="more" type="button"></button></div>
+</section>
+</div>
+</div></main>
+
+<section class="band lower"><div class="wrap">
+<h2>Lessons for your city</h2>
+<p id="lnote" style="margin:0 0 14px;max-width:70ch"></p>
+<div id="lessons"></div>
+<details>
+<summary>How the match is calculated</summary>
+<p>Each case is tagged with the challenges the report describes for it. The match is a weighted Dice overlap between your ratings and the case's tags: "Some" counts 1 and "Major" counts 2. The score is twice the weight you share with a case, divided by your total weight plus the weight of all the case's tags (its tags count 1 each, or your rating where you share them). If you pick an income level, a case in the same group keeps its full score, an adjacent group keeps 92.5% and a distant group keeps 85%. Each policy is also tagged with the challenges it addresses, which fills the "Tackles your" line, and with one or more of eight policy themes, which group the table. Themes are ordered by how much their policies tackle the challenges you rated, with Major counting double.</p>
+<p class="small">The cases and figures come from UN-Habitat, <i>World Cities Report 2026: The Global Housing Crisis, Pathways to Action</i>. Box and section numbers point to where each case appears. The challenge tags, the "mixed" verdicts, the income groupings and the plain-language policy descriptions and the theme grouping are my reading of the report, not UN-Habitat's own wording or classification. As the report warns, a good match does not mean a policy will transfer: wealth, governance and land systems differ.</p>
+</details>
+</div></section>
+
+<script>
+{
+const CH=[
+ ['Costs and markets',[['price','House prices far above incomes'],['rent','High rents and insecure renters'],['spec','Speculative, corporate or foreign investment'],['vacancy','Vacant homes alongside unmet need'],['homeless','Rising homelessness']]],
+ ['Land and growth',[['shortage','Large housing shortage or fast growth'],['sprawl','Sprawl: affordable homes far from jobs'],['segreg','Segregation or gentrification']]],
+ ['Informality and eviction',[['informal','Large informal settlements'],['evict','Eviction pressure from development or events']]],
+ ['Crisis and climate',[['displaced','Hosting refugees or displaced people'],['conflict','Rebuilding after conflict or disaster'],['climate','Flood, storm or heat risk']]],
+ ['Finance and government',[['finance','Little mortgage access or high interest rates'],['fiscal','Tight public budgets'],['capacity','Weak local mandate or capacity']]]
+];
+const LBL=Object.fromEntries(CH.flatMap(g=>g[1]));
+const W="w",F="f",M="m";
+const CASES=[
+{n:"Vienna",c:"Austria",i:"H",t:["price","rent","segreg","spec"],r:"Box 2.4",s:"Around 77% of residents rent, and social or affordable housing makes up roughly 43% of the stock, which stabilizes rents across the city.",p:[
+[W,"Municipal and limited-profit housing at scale","The city owns housing directly and backs a large sector of cooperatives and limited-profit associations. Together, social and affordable housing make up about 43% of the stock.","Rents are set to cover costs, profits must be reinvested and eligibility is broad, so estates stay socially mixed, avoid stigma and hold down rents across the whole city."],
+[W,"Wohnfonds Wien land fund","Since 1984 a city land fund has bought up land and awarded building sites through competitions judged on affordability, quality and environmental performance.","Public control of land keeps land costs from driving rents, and new estates are woven into the existing city."],
+[W,"“Gentle urban renewal”","Older buildings are upgraded with retrofit subsidies while their tenants stay, protected by rent controls and open-ended tenancies.","Housing quality improves without displacing the people who live there."],
+[M,"Access for newcomers","The same large public stock that keeps rents stable has to be allocated and managed by the city.","The report notes that newcomers find it hard to get in, and that managing so much public housing is administratively demanding."]]},
+{n:"Singapore",c:"",i:"H",t:["shortage","price","segreg"],r:"Box 2.3",s:"Public housing began as a fix for acute shortages. The Housing and Development Board now houses nearly 80% of residents, and about 90% of households own their flats.",p:[
+[W,"Public housing sold on 99-year leases","Since the 1960s the Housing and Development Board has built flats and sold them on 99-year leases, with income ceilings high enough that most residents qualify. Its towns come with industry, transport, schools and services.","Nearly 80% of residents live in public housing and about 90% of households own their flats. It also runs continuous upgrading so estates do not decline."],
+[W,"Central Provident Fund savings","A mandatory national savings scheme (since 1955) lets members spend their savings on down payments, mortgage instalments and fees, and families can pool savings to buy together.","Compulsory savings become home ownership, with age-based safeguards so housing does not drain retirement savings."],
+[W,"Ethnic quotas and mixed flat types","Allocation rules set ethnic quotas, mix flat sizes and rental units within estates, and offer three-generation flats and priority for living near parents.","Estates stay socially mixed and support intergenerational living."],
+[M,"Copying the model elsewhere","The system relies on heavy state intervention and large subsidies, and it is tied to citizenship and home ownership.","The report questions whether it can be replicated or stay affordable elsewhere, since Singapore is one of the richest countries in the world."]]},
+{n:"Finland",c:"",i:"H",t:["homeless","rent"],r:"Box 3.4",s:"Housing First became national policy in 2008 with the aim of ending long-term homelessness.",p:[
+[W,"Housing First","People homeless for over a year, or repeatedly in the last three years, get a permanent flat with a normal tenancy and no preconditions such as sobriety or treatment. Most shelters and hostels were converted into rental flats.","Long-term homelessness fell 68% between 2008 and 2022."],
+[W,"Joint delivery and a learning network","The state, municipalities, social services and non-profit landlords deliver it together, and the Y-Foundation runs a network for sharing what works.","The report credits sustained political commitment, a strong supply of subsidized rental housing, and social support that goes beyond the flat itself."]]},
+{n:"Netherlands",c:"",i:"H",t:["rent","finance","price"],r:"Box 8.6, Ch. 7",s:"The country has a long tradition of large-scale non-speculative social rental housing.",p:[
+[W,"WSW social housing guarantee fund","268 housing associations guarantee each other's loans: if one fails, the others cover its debt, with municipal and national governments as the final backstop.","Lenders see almost no risk, so associations borrow at AAA rates (2.79% in 2023). The fund guarantees about €92 billion and supports about 2.3 million homes, nearly a third of the country's stock."],
+[W,"National target of 30% social rent","The national government set a goal of at least 30% social rental housing in every municipality and signed performance agreements with councils, associations and developers.","It spreads social housing across all municipalities and aims for 250,000 new social rental homes. The report does not yet give results."]]},
+{n:"Berlin and Germany",c:"",i:"H",t:["rent","spec","price","segreg"],r:"Box 2.5, Table 7.1, Box 8.3",s:"Rising demand, gentrification and rental pressure make tenant protection a central priority.",p:[
+[M,"2015 Rent Brake (Mietpreisbremse)","Federal law ties rents to the local reference rent. In high-pressure markets new leases can be at most 10% above it, and charging more than 50% above it is a criminal offence.","It improved stability and moderated rent rises, but results vary by region. Rent rules cannot make up for a shortage of homes without more supply, land and public investment."],
+[F,"Berlin rent freeze and expropriation campaign","Tenant unions and left parties campaigned to freeze rents and to take large corporate landlords' housing into public ownership.","Courts overturned the rent freeze and expropriation was blocked. The report's lesson: organized tenants run into property-rights limits, and electoral wins alone are not enough."],
+[W,"Bauspar savings-for-housing","Households save into a collective fund run by a regulated building society. Once they have saved 40 to 50% of the contract amount, they get a guaranteed loan at a below-market fixed rate.","It protects moderate earners from interest-rate swings and builds credit histories. Germany has about 22 million contracts, nearly one per two households, and the model has spread to about 10 countries."]]},
+{n:"Vancouver",c:"Canada",i:"H",t:["vacancy","spec","price","segreg"],r:"Ch. 7, Box 3.5",s:"Sharp rent rises have coincided with falling household formation among 25- to 29-year-olds.",p:[
+[W,"Empty homes tax","Since 2017 the city has taxed homes that are left empty.","It had raised C$202 million by the end of 2024, which funds affordable housing."],
+[M,"Density bonus agreements","Condominium developers can build more floor space if they provide affordable units in return, a way of capturing some of the land value the city creates.","It produces affordable units, but research cited in the report finds it can drive gentrification and obscure the role of political power in land-use decisions."]]},
+{n:"Lisbon",c:"Portugal",i:"H",t:["spec","price","rent"],r:"Table 3.3",s:"Foreign capital and real-estate investment companies (SIGIs) poured into the housing market.",p:[
+[F,"Opening the rental market to investors","The rental market was liberalized while foreign capital and real-estate investment companies bought into the city's housing.","House prices rose sharply as investor demand grew and incomes did not keep pace. The report finds such effects are worst where supply is constrained and regulation weak."]]},
+{n:"Paris",c:"France",i:"H",t:["segreg","rent","vacancy","sprawl"],r:"Ch. 1, Ch. 7",s:"Paris is a pioneer of proximity planning and decentralized local administration.",p:[
+[W,"15-minute city and the Pact of Proximity","The city plans for daily needs (work, shops, care, schools) within a short walk, and the Pact of Proximity hands resources and decisions to the arrondissements.","Mixed land use keeps services close to homes. Developers must include public space, social housing and facilities, which avoids single-use social housing districts on the outskirts."],
+[W,"Paris Commerce","A public company buys and manages small shop premises, often on the ground floor of social housing, and rents them at controlled rents to local shops, artisans and services.","Everyday services stay affordable and present in residential neighbourhoods."],
+[W,"Cap on short-term rentals","A home can be let to short-term visitors for at most 120 nights a year. London, Vienna, San Francisco and Washington DC cap it at 90 nights, and Japan at 180 days.","It limits the conversion of long-term homes into tourist rentals."],
+[M,"Proximity planning and land values","Making neighbourhoods more walkable and amenity-rich raises property values.","Without safeguards such as inclusionary zoning and rent stabilization, liveability gains can push out the low-income residents they were meant to help."]]},
+{n:"Sofia",c:"Bulgaria",i:"M",t:["vacancy","price"],r:"Ch. 7.4",s:"An estimated 30% of the housing stock is vacant, yet house prices have soared.",p:[
+[F,"Leaving vacancy to the market","Roughly 30% of the city's housing is estimated to be empty, with little of it offered for sale or rent.","Prices still soared because supply on the market stayed limited. Empty homes do not lower costs by themselves."],
+[W,"Vacancy tools used elsewhere","Wallonia (Belgium) uses utility bills to detect empty homes. France's National Housing Agency runs a national strategy that helps local actors track its 1.1 million long-term vacant units digitally.","Reliable data on which homes are empty is the starting point for taxes, grants or loans that bring them back into use."]]},
+{n:"Japan",c:"",i:"H",t:["shortage","price","capacity"],r:"Box 7.6, Ch. 3",s:"Housing planning is shared between national, prefectural and municipal levels.",p:[
+[W,"Prefectural housing plans","Under the Basic Act for Housing, prefectures write local housing plans with mandatory public consultation, while national approval keeps them consistent.","Plans reflect local needs without losing accountability."],
+[W,"Simple zoning based on nuisance","National zoning classifies land mainly by nuisance level, such as noise or pollution, rather than by narrowly defined uses.","Combined with decentralized planning, it has helped increase housing supply."],
+[W,"Urban Renaissance Agency public rental","A state agency has provided public rental housing under five-year plans since 1966, including in urban renewal and disaster-prone areas.","Sustained state building, land assembly and long-term finance deliver housing at scale."]]},
+{n:"Mumbai, Delhi and India's big cities",c:"India",i:"M",t:["price","finance","shortage","informal"],r:"Box 3.1, Table 2.3, Box 8.5",s:"Price-to-income ratios are 14.3 in Mumbai and 10.1 in Delhi. In the eight largest cities, affordable homes fell from 52% to 17% of new builds (2018 to 2025).",p:[
+[M,"PMAY-U national urban housing programme","India's largest urban housing programme combines beneficiary-led construction, slum redevelopment partnerships and interest subsidies. About 11.8 million homes for low- to middle-income groups had been approved by 2024.","It reached enormous scale, but critics cite delayed and unfinished homes, poor coverage of slum households, and a better fit for small cities than for big ones."],
+[F,"Central funding tied to state reforms","Earlier pro-poor programmes released central funds only if states reformed tenure, rental and planning laws and prepared Slum-Free City Plans.","Many states did not comply, and many cities lacked the mapping and participation skills required, so delivery stalled."],
+[F,"Leaving new supply to developers","Private developers build most new homes in the big cities, and only a small minority of households can get a mortgage.","Developers moved to higher-margin homes. Affordable supply fell to 0.36 of demand by 2025, even in cheaper cities such as Ahmedabad and Chennai."]]},
+{n:"Bhubaneswar",c:"India",i:"M",t:["shortage","finance","fiscal"],r:"Box 8.5",s:"Odisha state was short of about 400,000 homes, 80,000 of them in Bhubaneswar.",p:[
+[W,"Affordable-housing public-private partnership","The Bhubaneswar Development Authority, advised by the IFC, provided land, capital subsidies and clear rules. Developers design, finance and build affordable homes on 65% of each site and commercial space on the other 35%.","The commercial part pays for the affordable part. More than 5,000 units are under way in Bhubaneswar, Cuttack and Rourkela."]]},
+{n:"Pune (Yerwada)",c:"India",i:"M",t:["informal","evict"],r:"Box 5.6",s:"Informal settlement residents risked losing livelihoods close to the city centre.",p:[
+[W,"House-by-house upgrading in place","Under India's Basic Services for the Urban Poor scheme, the local groups SPARC/Mahila Milan and MASHAL rebuilt homes one at a time on the existing street layout.","Residents kept their neighbours, their social networks and their access to jobs near the city centre."],
+[W,"Homes designed for work and growth","New homes could be extended upward and had roll-up shopfronts, verandas and flexible rooms for tailoring, basket-weaving, vending and small shops.","Living conditions and incomes improved together, and the stigma attached to the area fell."],
+[W,"Residents as their own contractors","Residents, especially women, worked as builders and local contractors, and later phases formally allowed households to act as their own contractors.","Money stayed in the community, and residents' control over the process grew."]]},
+{n:"Ahmedabad",c:"India",i:"M",t:["informal","fiscal"],r:"Ch. 5, Table 3.6",s:"The city has a long history of upgrading informal settlements.",p:[
+[W,"Slum Networking cost-sharing","Residents pay part of the cost of upgrading their settlement through microfinance contributions, alongside public funds.","Sharing the cost gives residents a stake in the result and reduces the subsidy needed."],
+[F,"Redevelopment without maintenance","Informal housing was redeveloped on the same site, with no technical or financial plan for upkeep afterwards.","A study found structural integrity and living conditions had degraded severely within nine years."]]},
+{n:"Thailand (Baan Mankong)",c:"",i:"M",t:["informal","evict","finance","capacity"],r:"Box 5.3, Table 7.1",s:"The programme was designed as an alternative to evicting and resettling informal communities.",p:[
+[W,"Loans to community cooperatives through CODI","Since 2003 a semi-independent public agency, CODI, lends to cooperatives formed by informal settlement communities, which negotiate to buy or lease public or private land.","Communities decide and build, and CODI has the freedom to follow their lead rather than impose projects."],
+[W,"Collective land tenure","The cooperative, not individual households, holds the land for at least the first 15 years while loans are repaid.","Members cannot sell out to speculators, and secure tenure lets households invest in their homes."],
+[W,"Citywide surveys and community networks","Communities survey all informal settlements in a city, then upgrade many sites at once, often re-blocking homes to make room for services.","The report sees working citywide, rather than settlement by settlement, as key to its success."]]},
+{n:"Beijing (Maquanying)",c:"China",i:"M",t:["informal","evict","capacity"],r:"Box 5.4",s:"Most “urban villages” swallowed by Beijing were demolished by the state.",p:[
+[W,"Self-governing redevelopment","An elected village committee planned plots, set building standards and limits on extensions, and negotiated with the city. All funding came from the community: land compensation, savings, collective companies and villagers' contributions.","700 houses were built and 13 hectares kept for the future. The quality was high enough that the city tolerated it, which made villagers and migrant tenants feel more secure."],
+[F,"State-led demolition of urban villages","Most villages absorbed into the expanding city were cleared top-down by the state.","The report describes these demolitions as highly destructive and exclusionary, in contrast to Maquanying."]]},
+{n:"China (national market model)",c:"",i:"M",t:["price","spec","vacancy","sprawl","shortage"],r:"Boxes 2.1, 3.2",s:"In 1998 China stopped allocating housing as welfare and turned it into a market commodity.",p:[
+[F,"Turning housing into a market commodity","Reforms from 1979 ended in 1998 with the end of welfare allocation of homes and a push for home ownership.","Supply grew but prices escalated. Beijing, Shanghai and Shenzhen now rank among the world's least affordable markets."],
+[F,"Mass building without matching need","By 2010–11 China was building at record levels, including a 36-million-unit subsidized programme, alongside market-cooling rules and mandates for smaller units.","Large numbers of new homes stood empty in “ghost cities” while ordinary households still lacked affordable options."],
+[F,"Clearing inner-city low-cost housing","Older low-cost neighbourhoods in city centres were cleared for redevelopment.","Residents were displaced to more expensive high-rise estates on the periphery."]]},
+{n:"Durban",c:"South Africa",i:"M",t:["informal","finance","evict"],r:"Boxes 5.5, 2.2",s:"Informal settlements persisted despite large-scale state housing delivery.",p:[
+[W,"Women-led savings groups","At Stop 8, three women-led savings groups set up an Urban Poor Fund. At Piesang River, savings groups kept the books and the federation FEDUP gave bridging loans, so residents could contribute labour now and repay later.","They co-financed larger, better homes than the state programme built. Social tensions and crime fell, and local jobs were created."],
+[W,"Community contractors (People's Housing Process)","FEDUP acted as contractor, with teams of approved professional builders overseeing quality while residents, including youth groups, trained on site.","Technical quality improved, and residents gained building and financial skills and a strong sense of ownership."],
+[F,"Clearing informal settlements","As part of South Africa's “war against shacks”, Durban pursued aggressive clearance of informal settlements.","Clearance did not end informality. The city later switched to providing interim services, implicitly accepting that the settlements would last."]]},
+{n:"Cape Town",c:"South Africa",i:"M",t:["informal","shortage","climate"],r:"Ch. 3, Ch. 5, Box 6.6",s:"The city has fast growth, extensive informal housing and rising heat risk.",p:[
+[W,"Backyard rental units","Homeowners build small extra units in their yards and rent them out.","It adds affordable homes using local labour and gives owners an income, though regulatory delays hold it back."],
+[W,"Re-blocking at Flaming Crescent","Residents, the municipality and NGOs mapped every home. Residents then dismantled and rebuilt them to an agreed layout, with a community committee and savings scheme managing the work.","It made room for water, sanitation, electricity and paths without moving anyone away."],
+[W,"Planning for heat","Heat-risk maps and a map of the city's green spaces now guide private developers and the design of public spaces.","By 2025 the city had installed six spray-park cooling centres in lower-income neighbourhoods."]]},
+{n:"South Africa (national subsidy)",c:"",i:"M",t:["shortage","informal","segreg"],r:"Box 2.2",s:"The 1994 Reconstruction and Development Programme was meant to address exclusion inherited from apartheid.",p:[
+[M,"Mass state-subsidized homes","Since 1994 the state has given low-income households subsidized houses, with sale restrictions and caution over title deeds. In 2004 policy shifted toward upgrading informal settlements in place.","It delivered millions of homes, but critics say it did not raise incomes and jobs at scale, and the goal of eradicating informal settlements lingered."],
+[W,"Letting subsidized homes grow","Households extend their subsidized houses over time and add backyard units to rent out or run businesses from.","With basic infrastructure and secure tenure, the homes became a source of income as well as shelter."]]},
+{n:"Johannesburg",c:"South Africa",i:"M",t:["segreg","price"],r:"Ch. 7.5",s:"Spatial segregation persists from the apartheid era.",p:[
+[W,"2019 inclusionary zoning","Developments with more than 20 units must make 30% of them available to low-income households, in exchange for permission to build at higher density.","It puts affordable homes inside new developments instead of leaving them to the periphery."]]},
+{n:"São Paulo",c:"Brazil",i:"M",t:["informal","vacancy","segreg","price"],r:"Boxes 5.9, 7.4",s:"The city has a large housing deficit alongside vacant, underused property.",p:[
+[W,"Special Zones of Social Interest (ZEIS)","The 2014 master plan marks five kinds of zone: slums, vacant land, empty or run-down buildings, land in watershed areas, and underused property in well-served areas. Each gets its own rules and an upgrading plan prepared with residents.","In four of the zone types at least 60% of floor area must go to families earning up to three minimum wages, the group that makes up most of the housing deficit."],
+[W,"“Solidarity Share”","Large developments must donate 10% of their built area to affordable housing, and the master plan sets a permanent funding quota for social housing.","Market development helps pay for affordable housing."],
+[W,"Housing for survivors of domestic violence","Since 2021 women leaving violent partners can buy a home through a fast-track route that needs no proof of income or bank relationship.","It gives them a home at the moment they most need one."]]},
+{n:"Rio de Janeiro",c:"Brazil",i:"M",t:["informal","evict","segreg"],r:"Box 5.7, Ch. 4, Ch. 5",s:"The city has extensive favelas and has hosted mega-events.",p:[
+[W,"Favela-Bairro (1995)","With Inter-American Development Bank funding, the city upgraded dozens of favelas with infrastructure and services, involving residents and treating the favelas as part of the city.","It improved infrastructure, supported land regularization and inclusion, and became a model for national upgrading."],
+[F,"No plan for maintenance","Upgrading budgets paid for construction but not for long-term repairs and servicing.","Infrastructure deterioration became a primary problem about a decade after the first projects."],
+[F,"Evictions for the 2016 Olympics","The fishing village of Vila Autódromo was scheduled for demolition to make way for Olympic development.","Residents fought back, and it became an international symbol of resistance to forced eviction. The report links mega-events to evictions worldwide."]]},
+{n:"Brazil (federal programmes)",c:"",i:"M",t:["shortage","sprawl","informal"],r:"Boxes 2.7, 5.7, 7.7",s:"The 1988 Constitution and the 2001 City Statute enshrine the social function of land.",p:[
+[M,"Minha Casa, Minha Vida (2009)","A federal umbrella programme, administered by the public bank CAIXA, that funds subsidized and financed homes through developers, cooperatives and non-profits, prioritizing vulnerable groups.","It built more than 4.5 million homes, but early phases put people on isolated estates on the periphery with few services and poor access to jobs."],
+[W,"Reforming Minha Casa, Minha Vida in 2023","The programme was revised to improve locations, raise income ceilings and lower interest rates, with five subsidized and three financed lines for four income bands.","The report credits reform along the way with fixing the early mistakes."],
+[W,"PAC Favelas","From 2007 the federal Growth Acceleration Programme funded favela upgrading nationwide and let each city design its own projects, such as housing in Greater São Paulo, drainage in Recife and a cable car in Rio.","It turned scattered local projects into a national strategy, built on the legal reforms and institutions created since 2001."]]},
+{n:"Medellín",c:"Colombia",i:"M",t:["informal","segreg","displaced"],r:"Ch. 4, Ch. 5, Table 7.1",s:"Hillside neighbourhoods were cut off from the city and controlled by criminal groups.",p:[
+[W,"Metrocable and integrated urban projects","Under progressive mayors, the city ran cable cars, outdoor escalators and new bus lines into hillside neighbourhoods, together with public space and housing.","Residents gained access to the metro and jobs, and bringing in services and security helped push back armed groups."],
+[W,"Three months of paid rent for new arrivals","Displaced people arriving in the city got three months of paid rental housing plus legal, psychosocial and employment support.","It got people housed and working quickly, though renting existing homes can push up rents for other residents."],
+[M,"Gentrification after success","Better-connected neighbourhoods became more desirable places to live.","The report flags rising land values and the risk that the poorest residents are priced out."]]},
+{n:"Chile",c:"",i:"H",t:["shortage","sprawl","segreg"],r:"Ch. 2",s:"Chile pursued demand-side housing subsidies, the “enabling” approach, for four decades.",p:[
+[M,"Targeted subsidies for low-cost housing","For four decades the state gave lower-income households targeted subsidies to obtain affordable homes.","Chile significantly reduced its low-income housing deficit and its informal settlements."],
+[F,"Building on cheap peripheral land","Subsidized housing went where land was cheapest, on the edge of cities.","Low-income households were routinely relocated far from services, with weak links to city centres."]]},
+{n:"Mexico City and Infonavit",c:"Mexico",i:"M",t:["segreg","finance"],r:"Box 7.3, Ch. 7.5",s:"Iztapalapa is one of the city's most populous and poorest districts.",p:[
+[W,"UTOPIA community centres","In Iztapalapa the authorities built 15 large free centres combining sport, education, health care, green space and other services.","They brought services and dignity close to home. Authorities now plan a network of 100 across Mexico City."],
+[W,"Infonavit payroll savings","Since 1972 workers have paid 5% of their wages into an account they can use as a down payment or loan guarantee, or add to their pension.","Payroll savings become mortgages for low-income workers: about 600,000 loans in 2025 alone."]]},
+{n:"Porto Alegre",c:"Brazil",i:"M",t:["capacity","segreg"],r:"Table 7.1",s:"Low-income districts were underserved by city spending.",p:[
+[W,"Participatory budgeting","Each year residents meet in neighbourhood and thematic assemblies and elect delegates to budget councils that decide where city investment goes, using criteria that favour underserved areas.","Clear rules and sustained political commitment kept it going across elections and steered money to poorer districts."]]},
+{n:"Kilamba",c:"Angola",i:"L",t:["shortage","sprawl","fiscal"],r:"Table 2.3",s:"The country had a large housing deficit and built new satellite towns in response.",p:[
+[F,"New satellite towns","About 100,000 homes were built by China in new towns across 10 of Angola's 18 provinces.","The homes were unaffordable and far from jobs, so occupancy was low (“ghost cities”). Without affordability, transport and suitable planning, new towns become isolated."]]},
+{n:"Egypt",c:"",i:"M",t:["shortage","sprawl","informal","fiscal"],r:"Table 2.3, Table 3.9",s:"Egypt aimed to build 500,000 affordable units between 2005 and 2011.",p:[
+[F,"National Housing Programme (2005–11)","The state set out to build 500,000 affordable units, many of them in new urban communities.","Peripheral projects had weak services and poor access to jobs. Heavy subsidies without planning reform were costly and failed to reach low-income groups."],
+[W,"Regularizing and servicing informal areas","Egypt has upgraded informal areas in place with legal recognition and basic services, for example through street-led participatory upgrading in Boulaq al-Dakrour.","Using existing streets as the framework let infrastructure reach neighbourhoods without clearing them."]]},
+{n:"Addis Ababa and Ethiopia",c:"",i:"L",t:["shortage","finance","fiscal"],r:"Table 2.3, Ch. 3",s:"The Integrated Housing Development Programme targeted 400,000 units, financed through bonds.",p:[
+[M,"Integrated Housing Development Programme","Since 2005 the state has built condominium flats, financed by regional and city governments buying bonds from the Commercial Bank of Ethiopia.","Limited affordable land, little variety in delivery and financing gaps meant it struggled to serve low-income households."]]},
+{n:"Kigali",c:"Rwanda",i:"L",t:["informal","fiscal","capacity"],r:"Box 5.8",s:"The city needed to upgrade informal areas on a small budget.",p:[
+[W,"Umudugudu committees and Umuganda","Elected neighbourhood committees agree priorities such as water taps, paths, bridges and drains, and pool government money with residents' contributions. Monthly community work (Umuganda) cleans and maintains them.","Costs are split according to who benefits, so upgrading and upkeep happen on a small budget with shared responsibility."]]},
+{n:"Nairobi",c:"Kenya",i:"L",t:["displaced","informal","climate","finance"],r:"Box 4.7, Ch. 5, Box 6.6, Ch. 8",s:"Nairobi hosts large refugee communities in Eastleigh and informal settlements such as Kibera and Mathare.",p:[
+[W,"Right to work for refugees","Kenya's 2021 Refugee Act strengthened refugees' rights to work and obtain business permits, and in 2025 Nairobi adopted a refugee integration strategy covering all of city government.","Eastleigh, a refugee and local business hub, contributes perhaps 25% of the city's GDP, and wider rights should help it grow."],
+[F,"Restrictions and harassment of refugee traders","Before the reforms, legal limits and police bribery targeted refugee businesses.","Many refugees had to trade through Kenyan “owners” to get around the rules, and poor refugee women were especially exposed."],
+[W,"Community drainage and green roofs","In Kibera, residents manage a drainage system in public spaces that combines natural and engineered parts, and more than 200 buildings in the city have green roofs.","Locally run infrastructure reduces flood and heat risk at affordable cost."],
+[W,"Affordable Housing Programme levy","Since 2024 salaried workers pay a 1.5% housing levy, and informal and gig workers can save voluntarily from KSh 200 (about US$1.50) by mobile money. Homes are offered through rent-to-own and mortgages capped below 10%.","It opens housing finance to informal and gig workers, not just salaried employees."]]},
+{n:"Amman",c:"Jordan",i:"M",t:["displaced","climate"],r:"Box 4.9, Box 4.4",s:"Syrian refugees have been displaced for a long time. Over 90% of displaced urban households surveyed rent.",p:[
+[W,"Co-designed public and green spaces","Greater Amman Municipality had residents and Syrian refugees redesign under-used spaces together: a hillside stairway, micro-forests and a climate-resilient park near Al-Hussein camp, with a focus on women and girls.","Small place-based projects benefited refugees and hosts alike and supported small businesses."]]},
+{n:"Sana'a",c:"Yemen",i:"L",t:["conflict","displaced","informal"],r:"Box 4.8",s:"The cost of well-located housing almost tripled, and displaced people made up about a third of the population by 2019.",p:[
+[W,"Rapid city profiling","UN-Habitat built profiles of seven Yemeni cities from secondary data, satellite images and mobile-phone photos of damage.","Even amid insecurity, the profiles gave government and agencies evidence on damage, prices and stress points."],
+[M,"Planning for a moving population","Displaced people made up about a third of Sana'a by 2019, and many later left.","A fluctuating population makes it hard to plan services and long-term housing."]]},
+{n:"Bosnia and Herzegovina",c:"",i:"M",t:["conflict","displaced"],r:"Box 4.11",s:"The war destroyed or damaged 37% of pre-war housing and displaced more than a million people.",p:[
+[W,"Housing Verification and Monitoring Unit","Set up in 1999 to document who held rights to which homes and to enforce property laws.","The report counts it as one of the two most successful recovery policies."],
+[F,"Rebuilding houses rather than restoring owners","Donors funded the reconstruction of war-damaged homes, assuming that owners would return.","By 2004 only 43% of rebuilt homes were occupied by their registered beneficiaries and 21% stood empty. Jobs were scarce, some homes were occupied by other displaced people, and some owners did not want to return."]]},
+{n:"Palu",c:"Indonesia",i:"M",t:["climate","conflict","displaced","evict"],r:"Box 4.10",s:"After the 2018 tsunami, the government planned to relocate the fishing village of Mamboro Barat more than 5 km from the sea.",p:[
+[W,"Community-chosen relocation site","With the NGO Arkom Indonesia and the municipality, villagers found land on the edge of nearby Palu Bay and bought it through a collective savings fund.","They built 38 earthquake-resistant homes for 156 people and kept their fishing livelihoods."],
+[F,"Top-down relocation from the coast","Government policy was to move all coastal communities out of a 100-metre “red zone”, to a site more than 5 km away.","For a fishing village, that would have destroyed livelihoods and broken its ties to the sea."]]},
+{n:"Mandaue and Metro Manila",c:"Philippines",i:"M",t:["informal","evict","displaced"],r:"Box 4.5",s:"Urban poor groups campaigned against evictions for market-led development.",p:[
+[W,"1992 Urban Development and Housing Act","After lobbying by urban poor groups, NGOs and religious leaders, the law requires local governments to provide housing for people displaced by development, and allows evictions only according to law.","It gives communities legal leverage, including access to land donated by local councils."],
+[W,"Community-built homes","With support from the NGO Reall, the Philippine Alliance built 32 homes in place in one settlement and homes for 80 people on reclaimed land donated by the city, with residents designing and building them.","Residents decided their own housing needs, and social cohesion grew."]]},
+{n:"Philippines (climate governance)",c:"",i:"M",t:["climate","capacity"],r:"Box 6.8",s:"The Philippines is one of the countries most at risk from climate change.",p:[
+[W,"Climate Change Act and People's Survival Fund","The 2009 Act created a Climate Change Commission and an annually replenished fund that pays for local and community adaptation. Every local government must prepare a climate action plan and fold it into its land-use plan.","Adaptation is built into every level of government. Iloilo City used it to negotiate relocations, water conservation and nature restoration."],
+[M,"Overlapping mandates","Responsibilities are spread across national bodies, 138 cities, 1,496 municipalities and more than 42,000 barangays.","Overlaps, weak enforcement and uneven local capacity make it hard to turn needs such as land and housing into formal plans."]]},
+{n:"Tboung Khmum",c:"Cambodia",i:"L",t:["climate","conflict","displaced","fiscal"],r:"Box 6.5",s:"Storm Son-Tinh and a dam collapse in 2018 evacuated 2,148 households, with no reconstruction help available.",p:[
+[W,"People's Process rebuilding","With UN-Habitat and Japanese funding, communities mapped risks, chose safe sites and formed committees to oversee rebuilding.","202 disaster-resilient houses and 216 latrines were built for nearly 10,000 people, and 172 builders and 70 officials were trained."]]},
+{n:"Karachi",c:"Pakistan",i:"L",t:["informal","evict","climate"],r:"Ch. 3, Ch. 5",s:"The city has vast informal settlements, and political groups contest control of land.",p:[
+[W,"Orangi Pilot Project","Residents of the Orangi settlement financed their own low-cost sanitation and housing improvements.","Community-driven upgrading improved conditions where full redevelopment was financially or politically out of reach."],
+[W,"Ghousia Colony regularization","Roads were widened and plots adjusted in an informal settlement, and services were tied to long-term tenure.","Infrastructure could get in, and residents gained secure tenure."],
+[F,"Evictions along the nullahs","Informal settlements along the Gujjar and Orangi nullahs (storm-water channels) were cleared as part of flood measures.","The report calls these ill-informed climate measures, carried out without proper consultation, resettlement or compensation. Similar evictions happened in Chennai, Ho Chi Minh City and Jakarta."]]},
+{n:"San Juan (Caño Martín Peña)",c:"Puerto Rico",i:"H",t:["informal","evict","segreg","climate"],r:"Box 7.8",s:"A channel dredging project threatened eight informal communities with displacement as land values rose.",p:[
+[W,"Caño Martín Peña Community Land Trust","The communities held more than 700 meetings, leading to a 2004 law that moved 80 hectares of public land into a trust governed by residents and public officials.","About 2,000 households got registered rights to their homes, and a resale formula keeps them permanently affordable, preventing the gentrification that usually follows upgrades."]]},
+{n:"Liverpool (Granby)",c:"UK",i:"H",t:["vacancy","segreg"],r:"Box 7.9, Ch. 7",s:"The neighbourhood faced decades of disinvestment, empty homes and demolition plans.",p:[
+[F,"Demolition plans","After decades of disinvestment, the authorities planned to demolish the run-down neighbourhood.","Residents resisted for decades, and the demolition plans failed."],
+[W,"Granby Four Streets Community Land Trust","Incorporated in 2011, the trust brought together residents, housing associations, the council and a social investor to buy and refurbish empty homes, using low-interest loans and grants.","Residents designed, developed and manage their own homes under community control."],
+[M,"Scaling up community land trusts","Trusts like Granby depend on the state to authorize and finance land purchases and to recognize collective ownership.","They are hard to scale, and successful ones risk growing into large bureaucracies."]]},
+{n:"Rome (Porto Fluviale)",c:"Italy",i:"H",t:["vacancy","homeless","informal"],r:"Box 5.2",s:"About 200 people occupied a former air force warehouse in 2003.",p:[
+[W,"Formalizing an occupation","Occupants converted the warehouse into homes and community spaces. In 2021 the city acquired it free of charge, took a census with residents and rehoused them temporarily during works.","It is becoming about 150 public homes, with a solar garden and a public square with services for the neighbourhood."]]},
+{n:"Ulaanbaatar",c:"Mongolia",i:"M",t:["sprawl","informal"],r:"Ch. 7.4",s:"A 2002 law gave every adult citizen a free residential plot of up to 700 m² in urban areas.",p:[
+[F,"Free land plots for every citizen","Every adult got a one-time right to a free residential plot, up to 700 m² in urban areas.","It has been blamed for inefficient land use and poorly serviced, far-flung settlements around the capital."]]},
+{n:"Uruguay (FUCVAM cooperatives)",c:"",i:"H",t:["price","finance","climate"],r:"Ch. 6, Ch. 7",s:"Uruguay has a long tradition of mutual-aid housing cooperatives.",p:[
+[W,"Mutual-aid housing cooperatives","Members of cooperatives in the FUCVAM federation build their housing together, using local materials.","Construction costs fell by 30 to 40%, and emissions were lower."]]},
+{n:"Türkiye (TOKİ)",c:"",i:"M",t:["shortage"],r:"Ch. 3",s:"Türkiye relies on large-scale public housing delivery.",p:[
+[W,"Mass Housing Administration (TOKİ)","A state agency builds affordable housing on public land, cross-subsidizing it from other developments under long-term plans.","It delivered more than 1 million affordable units in two decades."]]},
+{n:"Amadora and Incheon",c:"Portugal, Korea",i:"H",t:["climate"],r:"Box 6.6",s:"Dense housing in both cities is exposed to rising urban heat.",p:[
+[W,"Heat retrofits and greening","Amadora retrofitted dense housing areas, is increasing green space by 50% in five years and opened cooled shelters for older and homeless people. Incheon added cool roofs and walls, shading and trees, and insulated low-income homes.","Both act directly on housing to protect the most vulnerable residents from heat."]]},
+{n:"Milan",c:"Italy",i:"H",t:["displaced"],r:"Box 4.2",s:"The city receives newly arrived refugees.",p:[
+[W,"“City of welcome” policy","City hall and social movements agreed to welcome refugees. The city runs a Welcome Centre and the First Steps in Milan project for new arrivals.","Strong political consensus means refugees get support from their first days in the city."]]},
+{n:"Morocco, Mozambique and the Gambia",c:"",i:"L",t:["finance","informal"],r:"Ch. 3.5",s:"Most households have irregular incomes and no access to mortgages.",p:[
+[W,"FOGARIM mortgage guarantees (Morocco)","The state guarantees 70 to 80% of mortgages for buyers with irregular incomes.","Lower risk for lenders opens mortgages to informal earners."],
+[W,"Casa Real starter homes (Mozambique)","Expandable starter homes on serviced plots, paid for in cash, pay-as-you-go or rent-to-buy, with small flexible mortgages.","Payments fit irregular incomes, and homes grow as households can afford it."],
+[W,"Cement block banking (the Gambia)","Households buy building blocks a few at a time, saving in blocks rather than cash.","It protects savings from inflation and supports self-building."]]}
+];
+const VERB={w:['Worked','tw'],f:['Failed','tf'],m:['Mixed','tm']};
+const POL_A=[
+[['rent','segreg'],['price','spec'],['segreg','rent'],['rent']],
+[['shortage','price'],['finance'],['segreg'],['fiscal']],
+[['homeless'],['homeless','capacity']],
+[['finance','rent'],['rent','segreg']],
+[['rent'],['rent','spec'],['finance']],
+[['vacancy','spec'],['segreg','price']],
+[['spec','price']],
+[['segreg','sprawl'],['segreg'],['rent'],['segreg']],
+[['vacancy'],['vacancy']],
+[['capacity'],['shortage','price'],['shortage','rent']],
+[['shortage','informal'],['capacity'],['price','shortage']],
+[['shortage','fiscal','finance']],
+[['informal','evict'],['informal'],['informal']],
+[['informal','fiscal'],['informal','fiscal']],
+[['finance','informal'],['evict','informal'],['informal','capacity']],
+[['informal','capacity'],['evict']],
+[['price','spec'],['shortage','vacancy'],['evict','sprawl']],
+[['finance','informal'],['informal','capacity'],['evict','informal']],
+[['shortage','informal'],['informal'],['climate']],
+[['shortage'],['informal','finance']],
+[['segreg','price']],
+[['informal','vacancy','segreg'],['price','fiscal'],['finance']],
+[['informal'],['informal','fiscal'],['evict']],
+[['shortage','sprawl'],['sprawl','finance'],['informal']],
+[['segreg','informal'],['displaced'],['segreg']],
+[['shortage','informal'],['sprawl','segreg']],
+[['segreg'],['finance']],
+[['capacity','segreg']],
+[['shortage','sprawl']],
+[['shortage','sprawl','fiscal'],['informal']],
+[['shortage','finance']],
+[['informal','fiscal','capacity']],
+[['displaced'],['displaced'],['climate','informal'],['finance']],
+[['displaced','climate']],
+[['conflict','capacity'],['displaced']],
+[['conflict'],['conflict','displaced']],
+[['climate','conflict','evict'],['evict','climate']],
+[['evict','displaced'],['informal']],
+[['climate','capacity'],['capacity']],
+[['climate','conflict','fiscal']],
+[['informal','fiscal'],['informal','evict'],['evict','climate']],
+[['evict','segreg','informal']],
+[['vacancy'],['vacancy','segreg'],['capacity']],
+[['vacancy','homeless']],
+[['sprawl']],
+[['price','climate','finance']],
+[['shortage']],
+[['climate']],
+[['displaced']],
+[['finance'],['finance','informal'],['finance']]
+];
+const THEMES=[
+ {id:'pub',name:'Public and social housing programmes',desc:'The state or non-profits build, own or allocate homes at scale, from municipal housing to national subsidy programmes.'},
+ {id:'land',name:'Land, zoning and planning',desc:'Who controls land and what gets built where: land funds, inclusionary rules, special zones, mixed use and participatory planning.'},
+ {id:'mkt',name:'Regulating the housing market',desc:'Rules on rents, investors, empty homes and short-term lets, and what happened when markets were left alone.'},
+ {id:'upg',name:'Upgrading informal settlements in place',desc:'Bringing services, safer homes and secure tenure to informal areas without moving people away.'},
+ {id:'comm',name:'Community-led housing and collective land',desc:'Cooperatives, community land trusts, savings groups and residents building or managing housing themselves.'},
+ {id:'evict',name:'Evictions and relocation',desc:'Clearances and forced moves, and the laws and alternatives that limit them.'},
+ {id:'fin',name:'Housing finance',desc:'Savings schemes, guarantees, loans for informal earners and partnerships that pay for affordable homes.'},
+ {id:'crisis',name:'Crisis, displacement and climate',desc:'Housing refugees and displaced people, rebuilding after war or disaster, and protecting homes from floods, storms and heat.'}
+];
+const POL_T=[
+[['pub'],['land'],['mkt','pub'],['pub']],
+[['pub'],['fin'],['pub','land'],['pub']],
+[['pub'],['pub']],
+[['fin','pub'],['pub']],
+[['mkt'],['mkt'],['fin']],
+[['mkt'],['land']],
+[['mkt']],
+[['land'],['land'],['mkt'],['land']],
+[['mkt'],['mkt']],
+[['land'],['land'],['pub']],
+[['pub','fin'],['pub'],['mkt']],
+[['fin','pub']],
+[['upg'],['upg'],['upg','comm']],
+[['upg','fin'],['upg']],
+[['comm','fin'],['comm','land'],['upg','comm']],
+[['comm','upg'],['evict']],
+[['mkt'],['pub'],['evict']],
+[['comm','fin'],['comm','upg'],['evict']],
+[['upg'],['upg','comm'],['crisis']],
+[['pub'],['upg']],
+[['land']],
+[['land','upg'],['land','fin'],['fin','pub']],
+[['upg'],['upg'],['evict']],
+[['pub'],['pub','fin'],['upg']],
+[['upg','land'],['crisis'],['land']],
+[['pub','fin'],['pub','land']],
+[['land'],['fin']],
+[['land']],
+[['pub','land']],
+[['pub','land'],['upg']],
+[['pub','fin']],
+[['upg','comm']],
+[['crisis'],['crisis'],['crisis','upg'],['fin']],
+[['crisis']],
+[['crisis'],['crisis']],
+[['crisis'],['crisis']],
+[['crisis','comm'],['evict','crisis']],
+[['evict'],['comm','upg']],
+[['crisis'],['crisis']],
+[['crisis','comm']],
+[['upg','comm'],['upg','land'],['evict','crisis']],
+[['comm','land']],
+[['evict'],['comm'],['comm']],
+[['comm','pub']],
+[['land']],
+[['comm']],
+[['pub']],
+[['crisis']],
+[['crisis']],
+[['fin'],['fin'],['fin','comm']]
+];
+const YRS=[[[1920,0,1],[1984],[1974],null],[[1960,0,1],[1955],[1989],null],[[2008,2022],[1985]],[[1983],[2022]],[[2015],[2020,2021],[1920,0,1]],[[2017,2024],[1999]],[[2012]],[[2020],[2017],[2014,0,1],null],[null,[2020]],[[2006],[1968],[1966]],[[2015],[2012,0,1],[2018,2025]],[[2015]],[[2009,2012],[2009,2012],[2009,2012]],[[1995],null],[[2003],[2003],[2003]],[null,null],[[1979,1998],[2010,2011],null],[[2010],[1998],[2007]],[null,[2013,0,1],[2025]],[[1994],null],[[2019]],[[2014],[2014],[2021]],[[1995],null,[2016]],[[2009],[2023],[2007]],[[2004],null,null],[[1974],null],[[2019],[1972]],[[1989]],[[2013]],[[2005,2011],null],[[2005]],[[2009]],[[2021,2025],null,[2006,2010],[2024]],[[2017,2019]],[[2020],[2019]],[[1999],[1995,2004]],[[2018,2020],[2018]],[[1992],null],[[2009],null],[[2018]],[[1980],null,[2021]],[[2002,2004]],[[2002],[2011],[2008]],[[2003,2021]],[[2002]],[[1970]],[[1984]],[null],[[2023,2024]],[[2004],null,[2014]]];
+// report page (PDF) where each policy is described
+const PG=[[75,75,75,75],[70,250,70,70],[105,105],[257,210],[77,217,250],[222,223],[98],[230,232,52,232],[222,222],[219,219,110],[256,69,91],[256],[158,158,158],[110,164],[152,152,172],[155,155],[63,101,63],[157,157,65],[111,172,197],[65,65],[232],[169,169,213],[64,164,123],[82,82,162],[172,130,217],[64,224],[233,210],[217],[68],[68,64],[68],[163],[135,135,172,135],[137],[136,136],[140,140],[139,139],[132,132],[200,200],[193],[112,112,152],[225],[225,225,226],[151],[222],[258],[101],[197],[126],[111,111,111]];
+// outside sources for dates not given in the report
+const DS={"0.2":["Social Housing Vienna, “Gentle urban renewal and participation”","https://socialhousing.wien/tools/gentle-urban-renewal-and-participation"],"1.2":["Gov.sg, “HDB’s Ethnic Integration Policy: why it still matters”","https://www.gov.sg/article/hdbs-ethnic-integration-policy-why-it-still-matters"],"2.1":["Y-Foundation, History","https://ysaatio.fi/en/about-us/history/"],"3.0":["Dutch government paper on the WSW (officielebekendmakingen.nl)","https://zoek.officielebekendmakingen.nl/blg-994572.pdf"],"3.1":["Volkshuisvesting Nederland, “Streven naar 30% sociale huur per gemeente”, 11 May 2022","https://www.volkshuisvestingnederland.nl/actueel/nieuws/2022/05/11/betere-landelijke-spreiding-streven-naar-30-sociale-huur-per-gemeente"],"4.1":["Fortune, “Germany’s top court ends Berlin’s rent freeze experiment”, 15 Apr 2021","https://fortune.com/2021/04/15/germanys-top-court-ends-berlins-rent-freeze-experiment/"],"5.1":["City of Vancouver council report on community amenity contributions, 22 Jan 2020","https://council.vancouver.ca/20200122/documents/cfsc2.pdf"],"6.0":["Garrigues, “Reforming the Urban Rental Law” (Law 31/2012)","https://garrigues.com/pt/pt-PT/news/reforming-urban-rental-law"],"7.0":["Bloomberg, “Paris mayor pledges a greener 15-minute city”, 18 Feb 2020","https://www.bloomberg.com/news/articles/2020-02-18/paris-mayor-pledges-a-greener-15-minute-city"],"7.1":["Ville de Paris, “Le GIE Paris Commerces, qu’est-ce que c’est ?”","https://www.paris.fr/pages/le-gie-paris-commerces-5089"],"7.2":["French Ministry of Ecological Transition, “Location touristique meublée”","https://www.ecologie.gouv.fr/politiques-publiques/location-touristique-meublee"],"8.1":["Banque des Territoires, call for applications under the national vacant-housing plan (launched Feb 2020)","https://www.banquedesterritoires.fr/un-appel-candidatures-pour-aider-les-collectivites-lutter-contre-la-vacance-des-logements"],"9.0":["Japanese Law Translation, Basic Act for Housing (Act No. 61 of 2006)","https://www.japaneselawtranslation.go.jp/en/outlines/view/13"],"9.1":["Tokyo Metropolitan Government, “Districts and Zones”","https://www.toshiseibi.metro.tokyo.lg.jp/pdf_e/008.pdf"],"10.0":["PMAY-Urban, About the mission","https://www.pmay-urban.gov.in/about"],"12.0":["MIT RCHI, “In-situ slum upgrading, BSUP project” (Yerwada)","https://rchi.mit.edu/yerwada"],"12.1":["MIT RCHI, “In-situ slum upgrading, BSUP project” (Yerwada)","https://rchi.mit.edu/yerwada"],"12.2":["MIT RCHI, “In-situ slum upgrading, BSUP project” (Yerwada)","https://rchi.mit.edu/yerwada"],"13.0":["World Bank brief on the Ahmedabad Slum Networking Project","https://documents1.worldbank.org/curated/en/353971468259772248/pdf/719220BRI0slum00Box370086B00PUBLIC0.pdf"],"17.0":["South African SDI Alliance, Namibia Stop 8 project page","https://sasdialliance.org.za/portfolio/namibia-stop-8-durban-kwazulunatal/"],"17.1":["South Africa Yearbook 2002, Housing chapter (GCIS)","https://www.gcis.gov.za/sites/default/files/docs/resourcecentre/yearbook/2002/chap14.pdf"],"17.2":["Wikipedia, KwaZulu-Natal Slums Act, 2007","https://en.wikipedia.org/wiki/KwaZulu-Natal_Elimination_and_Prevention_of_Re-emergence_of_Slums_Act,_2007"],"18.1":["South African SDI Alliance, “City of Cape Town adopts reblocking policy”","https://sasdialliance.org.za/?p=2095"],"24.0":["Lee Kuan Yew World City Prize, Medellín Metrocable case study","https://leekuanyewworldcityprize.gov.sg/case-studies/metrocable/"],"25.0":["Lincoln Institute, “Housing Finance Policy in Chile”","https://www.lincolninst.edu/publications/articles/housing-finance-policy-chile/"],"26.0":["PAHO, “Utopias of Iztapalapa: spaces of inclusion and community health”","https://www.paho.org/en/stories/utopias-iztapalapa-spaces-inclusion-and-community-health-mexico-city"],"27.0":["WRI, “What if citizens set city budgets?”","https://www.wri.org/insights/what-if-citizens-set-city-budgets-experiment-captivated-world-participatory-budgeting"],"31.0":["NPR, “How Rwanda tidied up its streets”, 18 Jul 2018","https://www.npr.org/sections/goatsandsoda/2018/07/18/628364015/how-rwanda-tidied-up-its-streets-and-the-rest-of-the-country-too"],"32.2":["WRI, “Navigating Kibera through community design”","https://www.wri.org/insights/navigating-kibera-through-community-design"],"33.0":["C40, “Amman Urban Micro-Lungs initiative”","https://www.c40.org/case-studies/amman-urban-micro-lungs-initiative/"],"40.0":["MIT Urban Upgrading, Orangi Pilot Project case","https://web.mit.edu/urbanUpgrading/upgrading/case-examples/ce-PK-ora.html"],"40.2":["Business Recorder, “SC rejects plea against anti-encroachment drive along Gujjar, Orangi nullahs”","https://www.brecorder.com/news/40099943"],"42.0":["Wikipedia, Granby Four Streets","https://en.wikipedia.org/wiki/Granby_Four_Streets"],"42.2":["Housing and Regeneration Act 2008, section 79 (legislation.gov.uk)","https://www.legislation.gov.uk/ukpga/2008/17/section/79"],"45.0":["Housing International, Uruguay","https://www.housinginternational.coop/co-ops/uruguay/"],"46.0":["Wikipedia, TOKİ","https://en.wikipedia.org/wiki/TOK%C4%B0"],"48.0":["Mayors Migration Council, “Milan, Italy: First Steps in Milan”","https://mayorsmigrationcouncil.org/news/milan-project/"],"49.0":["HUD Cityscape, housing finance in Morocco (vol. 18 no. 2)","https://www.huduser.gov/portal/periodicals/cityscpe/vol18num2/ch11.pdf"],"49.2":["Affordable Housing Activation atlas, “Cement Block Banking in the Gambia”","https://atlas.affordablehousingactivation.org/pais-region/gmb"]};
+const WCR='https://unhabitat.org/sites/default/files/2026/05/wcr_2026.pdf';
+const KEY='wcr-matcher-v3';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let S={},open=null,showAll=false,tf='all';
+const ORDER=CH.flatMap(g=>g[1].map(x=>x[0]));
+const active=()=>ORDER.filter(k=>S[k]>0);
+const place=cs=>cs.n+(cs.c?', '+cs.c:'');
+const pill=v=>`<span class="tag ${VERB[v][1]}">${VERB[v][0]}</span>`;
+const whyLabel=v=>v==='w'?'Why it worked':v==='f'?'Why it failed':'Why it was mixed';
+
+function drawControls(){
+ $('controls').innerHTML=CH.map(([g,items])=>`<fieldset><legend>${esc(g)}</legend>${items.map(([id,l])=>`<div class="rate"><span id="rl-${id}">${esc(l)}</span><div class="seg" role="radiogroup" aria-labelledby="rl-${id}">${['Not an issue','Some','Major'].map((t,k)=>`<label><input type="radio" name="r-${id}" id="r-${id}-${k}" data-id="${id}" value="${k}"${(S[id]||0)===k?' checked':''}><span>${t}</span></label>`).join('')}</div></div>`).join('')}</fieldset>`).join('');
+}
+
+function score(cs,ctx){
+ const sel=active();
+ if(!sel.length)return 0;
+ let num=0,den=0;
+ sel.forEach(k=>den+=S[k]);
+ cs.t.forEach(t=>{if(S[t]>0){num+=2*S[t];den+=S[t]}else den+=1});
+ let d=num/den;
+ if(ctx){const R={H:2,M:1,L:0},gap=Math.abs(R[ctx]-R[cs.i]);d*=gap===0?1:gap===1?.925:.85}
+ return Math.round(d*100);
+}
+
+function refsFor(ix,pi){
+ const pg=(PG[ix]||[])[pi],ds=DS[ix+'.'+pi],r=[];
+ if(pg)r.push({k:'r'+pg,t:'World Cities Report 2026, p. '+(pg-30),s:'Report p. '+(pg-30),u:WCR+'#page='+pg});
+ if(ds)r.push({k:ds[1],t:ds[0],s:ds[0].split(/[,“(]/)[0].trim(),u:ds[1],d:1});
+ return r;
+}
+const ext=(u,t,c)=>`<a href="${esc(u)}" target="_blank" rel="noopener"${c?` class="${c}"`:''}>${t}</a>`;
+function policyList(cs,ix){
+ const ys=YRS[ix]||[],dated=ys.some(Boolean);
+ const items=cs.p.map((p,pi)=>({p,pi,y:ys[pi]}));
+ if(dated)items.sort((a,b)=>(a.y?a.y[0]:9999)-(b.y?b.y[0]:9999));
+ const yl=y=>y?(y[2]?'c. ':'')+y[0]+(y[1]?'–'+y[1]:''):'';
+ const row=({p,pi,y})=>{
+  const [v,t,w,why]=p,R=refsFor(ix,pi),rep_=R.find(r=>!r.d),dr=R.find(r=>r.d)||rep_;
+  const name=rep_?ext(rep_.u,esc(t)):esc(t),yr=y&&dr?ext(dr.u,esc(yl(y)),'yl'):esc(yl(y));
+  const body=`<b>${name}</b><dl class="lab"><dt>What it involved</dt><dd>${esc(w)}</dd><dt>${whyLabel(v)}</dt><dd>${esc(why)}</dd></dl>`;
+  return dated?`<li><span class="ty">${yr}</span><span class="rail"><i class="${VERB[v][1]}"></i></span><div>${pill(v)}${body}</div></li>`:`<li>${pill(v)}<div>${body}</div></li>`;
+ };
+ return `<ul class="pol${dated?' tv':''}">${items.map(row).join('')}</ul>`;
+}
+function table(ranked){
+ const top=ranked.filter(r=>r.sc>=30).slice(0,8);
+ const pool=top.length?top:ranked.slice(0,3);
+ const keep=p=>tf==='all'||(tf==='w'?p[0]==='w':p[0]!=='w');
+ const rows=pool.flatMap(r=>r.cs.p.map((p,pi)=>({r,p,pi,a:(POL_A[r.ix][pi]||[]).filter(x=>S[x]>0),th:POL_T[r.ix][pi]||[]}))).filter(x=>keep(x.p));
+ const themes=THEMES.map(T=>{
+  const list=rows.filter(x=>x.th.includes(T.id)).sort((a,b)=>b.r.sc-a.r.sc||a.pi-b.pi);
+  return {T,list,rel:list.reduce((s,x)=>s+x.a.reduce((t,c)=>t+S[c],0),0)};
+ }).sort((a,b)=>b.rel-a.rel||b.list.length-a.list.length);
+ const vis=themes;
+ const shown=vis.filter(x=>x.list.length),empty=vis.filter(x=>!x.list.length);
+ const uniq=new Set(shown.flatMap(x=>x.list.map(y=>y.r.ix+':'+y.pi))).size;
+ const tname=id=>THEMES.find(T=>T.id===id).name;
+ const row=x=>{const cs=x.r.cs,also=x.th.filter(id=>id!==curT);
+  return `<tr><td class="pn" data-l="Policy"><b>${esc(x.p[1])}</b><p class="what">${esc(x.p[2])}</p>${also.length?`<div class="also">Also under: ${esc(also.map(tname).join(', '))}</div>`:''}</td>
+<td class="wh" data-l="Where"><b>${esc(place(cs))}</b><span class="pc">${x.r.sc}% match</span></td>
+<td class="res" data-l="Result">${pill(x.p[0])}</td>
+<td data-l="Outcome">${esc(x.p[3])}<div class="tk">Tackles your: ${esc(x.a.map(c=>LBL[c]).join(', ')||'not directly')}. Source: ${(()=>{const r=refsFor(x.r.ix,x.pi);return r.length?r.map(q=>ext(q.u,esc(q.d?'date from '+q.s:q.s))).join(' · '):esc(cs.r)})()}.</div></td></tr>`};
+ let curT='';
+ const body=shown.map(({T,list})=>{
+  curT=T.id;
+  const w=list.filter(x=>x.p[0]==='w').length,tk=[...new Set(list.flatMap(x=>x.a))].map(c=>LBL[c]);
+  return `<tbody><tr class="grp"><th colspan="4" scope="colgroup"><span class="gname">${esc(T.name)}</span><span class="gpct">${list.length} ${list.length===1?'policy':'policies'}</span>
+<div class="gsit">${esc(T.desc)}</div><div class="gmeta">${w} worked, ${list.length-w} failed or mixed.${tk.length?` Tackles your: ${esc(tk.join(', '))}.`:''}</div></th></tr>${list.map(row).join('')}</tbody>`;
+ }).join('');
+ const rb=(k,l)=>`<button type="button" data-tf="${k}" aria-pressed="${tf===k}">${l}</button>`;
+ return `<p class="flab" id="rsl">Show</p><div class="filt" role="group" aria-labelledby="rsl">${rb('all','All results')}${rb('w','Worked')}${rb('f','Failed or mixed')}</div>
+<p class="small" style="margin:6px 0 12px">${uniq} ${uniq===1?'policy':'policies'} from ${pool.length} cities in ${shown.length} ${shown.length===1?'theme':'themes'}. A policy can appear under more than one theme.</p>
+${shown.length?`<div class="scroll"><table class="stack"><thead><tr><th>Policy and what it involved</th><th>Where</th><th>Result</th><th>Outcome and why</th></tr></thead>${body}</table></div>`:''}
+${empty.length?`<p class="none">No policies from your closest matches under: ${esc(empty.map(x=>x.T.name).join(', '))}.</p>`:''}`;
+}
+
+function render(){
+ const sel=active(),ctx=$('ctx').value;
+ try{localStorage.setItem(KEY,JSON.stringify({S,ctx}))}catch(e){}
+ const ranked=CASES.map((cs,ix)=>({cs,ix,sc:score(cs,ctx)})).filter(r=>r.sc>0).sort((a,b)=>b.sc-a.sc||a.cs.n.localeCompare(b.cs.n));
+ if(!sel.length||!ranked.length){
+  $('topName').textContent='Nothing selected';$('topPct').textContent='';
+  $('list').innerHTML='<div class="empty"><h3>Rate at least one challenge</h3><p>Mark the problems your city faces as "Some" or "Major". Matching cities from the report will appear here.</p></div>';
+  $('more').hidden=true;$('lnote').textContent='';$('lessons').innerHTML='<p class="none">Rate some challenges to see lessons.</p>';return;
+ }
+ if(open===null||(open>=0&&!ranked.some(r=>r.ix===open)))open=ranked[0].ix;
+ $('topName').textContent=place(ranked[0].cs);
+ $('topPct').textContent=ranked[0].sc+'%';
+ const shown=showAll?ranked:ranked.slice(0,8);
+ $('list').innerHTML=shown.map(({cs,ix,sc})=>{
+  const sh=cs.t.filter(x=>S[x]>0).map(x=>LBL[x]+(S[x]>1?' (major)':''));
+  const isO=ix===open;
+  return `<div class="case"><button type="button" data-ix="${ix}" aria-expanded="${isO}">
+<div class="nm">${esc(cs.n)}${cs.c?` <span>${esc(cs.c)}</span>`:''}</div><div class="pct">${sc}%</div>
+<div class="track"><div class="fill" style="width:${sc}%"></div></div>
+<div class="shared">Shares ${sh.length} of your ${sel.length}: ${esc(sh.join(', '))}</div></button>
+${isO?`<div class="detail"><p>${esc(cs.s)}</p>${policyList(cs,ix)}<p class="small">Report reference: ${esc(cs.r)}. Also tagged: ${esc(cs.t.filter(x=>!(S[x]>0)).map(x=>LBL[x]).join(', ')||'none')}.</p></div>`:''}</div>`;
+ }).join('');
+ $('more').hidden=ranked.length<=8;
+ $('more').textContent=showAll?'Show top 8 only':`Show all ${ranked.length} matches`;
+ $('lnote').textContent='Every policy from your closest matches (up to 8 cities scoring 30% or more), grouped into eight policy themes. Themes that tackle more of your challenges come first. Use the filter to show only what worked or what failed.';
+ $('lessons').innerHTML=table(ranked);
+}
+
+$('controls').addEventListener('change',e=>{const el=e.target;if(el.type==='radio'){S[el.dataset.id]=+el.value;open=null;render()}});
+$('ctx').addEventListener('change',()=>{open=null;render()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-ix]');if(!b)return;const ix=+b.dataset.ix;open=open===ix?-1:ix;render()});
+$('more').addEventListener('click',()=>{showAll=!showAll;render()});
+$('lessons').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;tf=b.dataset.tf;render()});
+$('clear').addEventListener('click',()=>{S={};drawControls();open=null;render()});
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('wcr-matcher-v2'))}catch(e){}
+if(saved&&saved.S&&typeof saved.S==='object'){for(const k in saved.S)if(LBL[k]&&[0,1,2].includes(saved.S[k]))S[k]=saved.S[k]}
+else{S={informal:2,shortage:2,evict:1,finance:1,fiscal:1}}
+if(saved&&['','H','M','L'].includes(saved.ctx))$('ctx').value=saved.ctx;
+drawControls();render();
+}
+</script>
+</body>
+</html>
