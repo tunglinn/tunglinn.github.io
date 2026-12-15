@@ -1,0 +1,497 @@
+---
+title: Scooter Seepage
+dates: 2026
+description: A MATSim model of Taipei traffic. Leave out scooters filtering to the front at red lights, and the model ranks scooters slower than cars, when they're faster.
+layout: none
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scooter Seepage Case Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a traffic-control wall, exact and calm, told as a sequence of rule changes
+   IDEA one city, one rule changed at a time, watched on the same night monitor
+   PICTURE a sticky canvas map of every scooter and car that switches scenario as the reader scrolls
+   COLOUR ice ground, ink panels; delay colours ice-cyan / pale pink / hot pink; mode by shape
+   TYPE Space Grotesk 500/700 display + Inter text
+   LAYOUT laptop: chapters left, sticky map + commute bars right; phone: map sticky on top, text below; then compare band */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#041a24);--ink:light-dark(#06222e,#dff1f7);--mute:light-dark(#3d5f6c,#9cc3d1);--line:light-dark(#b5d6e1,#123848);--tint:light-dark(#cbe7f0,#0a2a38);--panel:#06222e;--free:#7fe3ff;--slow:#ffb3cf;--jam:#ff2e7e;--road:#2b5566;--sc:light-dark(#0a7ea4,#7fe3ff);--car:light-dark(#06222e,#ffd6e5);--left:light-dark(#06222e,#dff1f7);--right:#ff2e7e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body[data-v=p] .t,body[data-v=t] .p,body[data-l=en] .zh,body[data-l=zh] .en{display:none}
+.segs{display:flex;gap:10px;flex-wrap:wrap}
+.pick label>span{display:block}
+.band{padding:clamp(22px,3.4vw,44px) max(4vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,50px)/1.05 "Space Grotesk","Noto Sans TC",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 12px;max-width:26ch;text-wrap:balance}
+h2{font:700 clamp(22px,2.4vw,28px)/1.15 "Space Grotesk","Noto Sans TC",sans-serif;letter-spacing:-.01em;margin:0 0 10px}
+h3{font:700 19px/1.2 "Space Grotesk","Noto Sans TC",sans-serif;margin:28px 0 8px}
+p{margin:0 0 12px;max-width:62ch}
+.lede{color:var(--mute);font-size:17px}
+.sub{font-size:19px;line-height:1.5;max-width:58ch;margin-bottom:14px}
+.head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}
+.seg button{border:0;border-radius:0;min-width:7.5em}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button,select{font:600 15px Inter,"Noto Sans TC",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover,select:hover{background:var(--tint)}
+.seg button[aria-pressed=true]:hover{background:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,.strip:focus-visible{outline:3px solid var(--jam);outline-offset:2px}
+.sgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px}
+.step{min-height:88vh;display:flex;flex-direction:column;justify-content:center;color:var(--mute);transition:color .3s}
+.step.on{color:var(--ink)}
+.step:first-child{min-height:70vh;justify-content:flex-start;padding-top:8vh}
+.step:last-child{min-height:80vh}
+.lim{background:var(--tint);border-radius:12px;padding:12px 16px;margin-top:6px}
+.lim b{display:block;font-family:"Space Grotesk","Noto Sans TC",sans-serif;margin-bottom:4px}
+.lim ul{margin:0;padding-left:18px}.lim li{margin-bottom:4px}
+.num{font-weight:600;white-space:nowrap}
+code{font-size:.9em;background:var(--tint);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.stage{position:sticky;top:12px;align-self:start;display:grid;gap:12px}
+.mapbox{position:relative;background:var(--panel);border-radius:14px;overflow:hidden;min-height:300px}
+.stage .mapbox{height:clamp(300px,calc(100svh - 250px),640px)}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.clock{position:absolute;top:12px;left:14px;color:#dff1f7;font:700 clamp(24px,3.2vw,38px)/1 "Space Grotesk","Noto Sans TC",sans-serif;pointer-events:none}
+.clock small{display:block;font:400 13px/1.4 Inter,"Noto Sans TC",sans-serif;color:#9cc3d1;margin-top:6px}
+.tag{position:absolute;top:12px;right:12px;font:600 14px Inter,"Noto Sans TC",sans-serif;color:#06222e;background:#dff1f7;border-radius:6px;padding:3px 9px;pointer-events:none;max-width:60%;text-align:right}
+.r .tag{background:#ff2e7e;color:#fff}
+.mkey{position:absolute;bottom:10px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:4px 14px;color:#dff1f7;font-size:13px;pointer-events:none}
+.mkey span{display:flex;align-items:center;gap:5px;background:#06222ecc;border-radius:5px;padding:1px 6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.sq{display:inline-block;width:11px;height:11px;border:1px solid #dff1f7}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#9cc3d1;font-size:15px;pointer-events:none;text-align:center;padding:16px}
+.board{font-size:14px}
+.board .bh{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-bottom:4px;gap:10px;flex-wrap:wrap}
+.brow{display:grid;grid-template-columns:11em minmax(0,1fr);gap:10px;align-items:center;color:var(--mute);padding:2px 0;border-radius:6px}
+.brow.on{color:var(--ink);font-weight:600}
+.brow .tr{position:relative;height:24px}
+.brow i{position:absolute;left:0;height:10px;border-radius:2px;opacity:.45}
+.brow.on i{opacity:1}
+.brow i.s{top:0;background:var(--sc)}.brow i.c{top:13px;background:var(--car)}
+.brow b{position:absolute;font-size:13px;line-height:10px;white-space:nowrap}
+.k2{display:flex;gap:14px;font-size:13px;color:var(--mute)}.k2 span{display:flex;align-items:center;gap:6px}.k2 i{width:14px;height:8px;border-radius:2px;display:inline-block}
+.cmp{border-top:1px solid var(--line)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end;margin:14px 0 10px}
+.pick label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.pick select{width:100%}
+.maps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.maps .mapbox{height:min(56vh,560px);touch-action:none;cursor:grab}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+button.pri{background:var(--ink);color:var(--bg)}
+.ctl label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px;min-height:44px}
+.ctl input{width:18px;height:18px;accent-color:var(--jam)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--mute);font-size:13px;vertical-align:bottom}
+td small{color:var(--mute);font-size:13px}
+th.L,td.L{background:color-mix(in srgb,var(--left) 10%,transparent)}
+th.R,td.R{background:color-mix(in srgb,var(--right) 14%,transparent)}
+th.L{box-shadow:inset 0 3px var(--left);color:var(--ink)}th.R{box-shadow:inset 0 3px var(--right);color:var(--ink)}
+td.up{font-weight:600}td.dn{color:var(--jam);font-weight:600}
+#readout{margin-top:12px}
+.strip{position:relative;height:120px;margin-top:14px;cursor:pointer;outline:none}
+.strip svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,"Noto Sans TC",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+@media(max-width:820px){.sgrid{grid-template-columns:1fr;gap:0}.stage{order:-1;top:0;z-index:2;background:var(--bg);padding:8px 0}.stage .mapbox{height:42svh}.board{display:none}.step,.step:first-child,.step:last-child{min-height:62vh;padding-top:0}}
+@media(max-width:640px){.maps{grid-template-columns:1fr}.maps .mapbox{height:46vh}.clock small{display:none}table{font-size:13px}th,td{padding:6px 5px}.pick{grid-template-columns:1fr}.brow{grid-template-columns:8em 1fr}}
+</style>
+</head>
+<body data-v="p" data-l="en">
+
+<section class="band"><div class="wrap head">
+  <div>
+    <h1 class="p en">Every red light in Taipei, the scooters end up at the front</h1>
+    <h1 class="p zh" lang="zh-Hant-TW">台北每個紅燈，機車最後都在最前面</h1>
+    <h1 class="t en">Leave out seepage and your scooter model ranks the modes the wrong way round</h1>
+    <h1 class="t zh" lang="zh-Hant-TW">少了鑽行（seepage），機車模型會把運具快慢排反</h1>
+    <p class="sub p en">Anyone who has waited at a Taipei junction has seen it. We built a simulation of the city and found that leaving out this one habit makes scooters look slower than cars, when they're actually faster. The model isn't validated, but it suggests the habit is too big to ignore.</p>
+    <p class="sub p zh" lang="zh-Hant-TW">在台北等過紅燈的人都看過這一幕。我們建立了這座城市的模擬，發現少了這個習慣，機車會看起來比汽車慢，實際上卻比較快。模型尚未驗證，但顯示這個習慣影響大到不能忽略。</p>
+    <p class="sub t en">MATSim, Taipei, 3 seeds. Switching <code>PassingQ</code> to <code>SeepageQ</code> flips which mode is faster, with signals (scooters 7.1 → 10.5 km/h, cars 8.7 → 6.5) and without (13.0 → 17.3 vs 15.2 → 12.4). The spread across seeds is under 3%. Nothing is calibrated or validated against counts.</p>
+    <p class="sub t zh" lang="zh-Hant-TW">MATSim、台北、3 個隨機種子。把 <code>PassingQ</code> 換成 <code>SeepageQ</code>，有號誌時（機車 7.1 → 10.5 km/h，汽車 8.7 → 6.5）與無號誌時（13.0 → 17.3 對 15.2 → 12.4）運具快慢都會對調。種子間差異小於 3%。未以流量資料校估或驗證。</p>
+    <p class="lede p en">We simulated a working day in Taipei on the city's real road map: 10,000 people commuting by scooter and 5,000 by car. Then we changed one rule at a time and watched what happened. Scroll to follow along.</p>
+    <p class="lede p zh" lang="zh-Hant-TW">我們以台北真實的道路圖模擬一個工作日：10,000 人騎機車通勤、5,000 人開車。接著一次只改一條規則，看看會發生什麼事。往下捲動跟著看。</p>
+    <p class="lede t en">MATSim 2026.0 on an OpenStreetMap network of Taipei. 10,000 scooter agents (fixed plans) plus 5,000 car agents, scaled as a 1.8% sample. Each scenario was run with <code>lastIteration=20</code> and <code>randomSeed</code> 1, 2 and 3. Story figures are seed means; the table at the end gives the ranges.</p>
+    <p class="lede t zh" lang="zh-Hant-TW">以 MATSim 2026.0 在台北的 OpenStreetMap 路網上模擬。10,000 名機車代理人（計畫固定）加上 5,000 名汽車代理人，以 1.8% 樣本縮放。每個情境以 <code>lastIteration=20</code> 與 <code>randomSeed</code> 1、2、3 執行。內文數字為三個種子的平均值，範圍見文末表格。</p>
+  </div>
+  <div class="segs">
+    <div class="seg" role="group" id="segv" aria-label="Reading level"><button type="button" id="vp" aria-pressed="true"><span class="en">Plain</span><span class="zh">白話</span></button><button type="button" id="vt" aria-pressed="false"><span class="en">Technical</span><span class="zh">技術</span></button></div>
+    <div class="seg" role="group" aria-label="Language / 語言"><button type="button" id="le" lang="en" aria-pressed="true">English</button><button type="button" id="lz" lang="zh-Hant-TW" aria-pressed="false">中文</button></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap sgrid">
+  <div class="steps">
+    <article class="step" data-s="B">
+      <h2 class="en">Scooters and cars share the road</h2>
+      <h2 class="zh" lang="zh-Hant-TW">機車與汽車共用道路</h2>
+      <p class="p en">With the roads to themselves, the scooters would average <span class="num">28 km/h</span>. Add one car for every two scooters and they slow to <span class="num">13 km/h</span>; a typical scooter commute takes <span class="num">24 minutes</span>. Cars average <span class="num">15 km/h</span>, helped by freeways that scooters may not use.</p>
+      <p class="p zh" lang="zh-Hant-TW">如果道路上只有機車，平均時速會是 <span class="num">28 km/h</span>。每兩輛機車加入一輛汽車後，機車降到 <span class="num">13 km/h</span>，典型的機車通勤要 <span class="num">24 分鐘</span>。汽車平均 <span class="num">15 km/h</span>，因為可以走機車不能走的快速道路。</p>
+      <p class="t en">Scenario B, <code>linkDynamics=PassingQ</code>, <code>mainMode=car,moped</code>. Scooters have <code>passengerCarEquivalents=0.3</code> and <code>maximumVelocity=13.89</code> m/s (50 km/h); cars have <code>passengerCarEquivalents=1.0</code> and may use freeways, which are closed to scooters. Scooter speed (total distance over total time) falls from 28.0 km/h in A to <span class="num">13.0 km/h</span>, and the median trip is <span class="num">23.9 min</span>. Cars average <span class="num">15.2 km/h</span> with a median trip of <span class="num">20.4 min</span>.</p>
+      <p class="t zh" lang="zh-Hant-TW">情境 B：<code>linkDynamics=PassingQ</code>、<code>mainMode=car,moped</code>。機車設 <code>passengerCarEquivalents=0.3</code>、<code>maximumVelocity=13.89</code> m/s（50 km/h）；汽車設 <code>passengerCarEquivalents=1.0</code>，可使用禁行機車的快速道路。機車速度（總距離除以總時間）從情境 A 的 28.0 km/h 降到 <span class="num">13.0 km/h</span>，旅次中位數 <span class="num">23.9 分鐘</span>。汽車平均 <span class="num">15.2 km/h</span>，旅次中位數 <span class="num">20.4 分鐘</span>。</p>
+      <div class="lim"><b class="en">What this version leaves out</b><b class="zh" lang="zh-Hant-TW">這個版本沒有納入的事</b>
+        <ul class="p en"><li>There are no traffic lights. Every junction lets traffic through as fast as the road beyond can take it.</li><li>Scooters wait in line behind cars, just as another car would.</li><li>This is a best case: real junctions without lights would be slower, not faster.</li></ul>
+        <ul class="p zh" lang="zh-Hant-TW"><li>沒有紅綠燈。每個路口都以下游道路能容納的最快速度放行。</li><li>機車和汽車一樣，排在車陣後面等。</li><li>這是最理想的情況：真實世界沒有紅綠燈的路口只會更慢，不會更快。</li></ul>
+        <ul class="t en"><li>No node control: throughput is limited only by each link's flow capacity. Nothing models signals, priority or conflicting turns. Crossing streams each get full capacity at once, as if every junction were grade-separated, so B is an optimistic bound, not a realistic unsignalised city.</li><li><code>PassingQ</code> lets faster vehicles overtake while moving, but at the link exit the queue is still served in order and capacity-limited. Scooters wait as 0.3-PCE units behind cars.</li></ul>
+        <ul class="t zh" lang="zh-Hant-TW"><li>沒有節點控制：通過量只受各路段的流量容量限制，沒有模擬號誌、路權或衝突轉向。交叉車流同時各得全部容量，彷彿每個路口都是立體交叉，所以 B 是樂觀的界限，而不是真實的無號誌城市。</li><li><code>PassingQ</code> 讓較快的車輛在行駛中超車，但在路段出口仍依序放行並受容量限制。機車以 0.3 PCE 的單位排在汽車後面。</li></ul>
+      </div>
+    </article>
+    <article class="step" data-s="E">
+      <h2 class="en">Count the time lost at junctions</h2>
+      <h2 class="zh" lang="zh-Hant-TW">計入在路口損失的時間</h2>
+      <p class="p en">Lights go in at the 2,064 junctions that have them on the map. Each road into such a junction now gets green for less than half the time, and arriving traffic waits through the red. Everyone slows by about 45%: scooters to <span class="num">7 km/h</span>, cars to <span class="num">9 km/h</span>. The typical scooter commute doubles, from 24 to <span class="num">47 minutes</span>.</p>
+      <p class="p zh" lang="zh-Hant-TW">在地圖上標有號誌的 2,064 個路口裝上紅綠燈。進入這些路口的道路，綠燈時間不到一半，抵達的車輛要等過紅燈。所有人都慢了約 45%：機車降到 <span class="num">7 km/h</span>，汽車降到 <span class="num">9 km/h</span>。典型的機車通勤時間加倍，從 24 分鐘變成 <span class="num">47 分鐘</span>。</p>
+      <p class="p en">Fewer than 2 scooter trips in 1,000 don't finish by the end of the simulated day.</p>
+      <p class="p zh" lang="zh-Hant-TW">每 1,000 趟機車旅次中，不到 2 趟在模擬的一天結束前沒有完成。</p>
+      <p class="t en">Scenario E: signals are modelled on the network rather than as controllers. At 2,064 OSM <code>traffic_signals</code> intersections with two conflicting approach axes, approach <code>capacity</code> is scaled by g/c = 42/90. Webster's uniform delay, c(1−g/c)²/2 = 12.8 s, is folded into each link's <code>freespeed</code>. Scooters slow to <span class="num">7.1 km/h</span> (median <span class="num">47.5 min</span>) and cars to <span class="num">8.7 km/h</span> (median <span class="num">38.6 min</span>). 0.18% of scooter trips are unfinished at <code>endTime=30:00:00</code>. The average executed score (<code>avg_executed</code>) drops from 124.8 to 107.0.</p>
+      <p class="t zh" lang="zh-Hant-TW">情境 E：號誌以路網參數表示，而不是號誌控制器。在 2,064 個具有兩個衝突進入方向的 OSM <code>traffic_signals</code> 路口，進入路段的 <code>capacity</code> 乘以 g/c = 42/90，Webster 均勻延滯 c(1−g/c)²/2 = 12.8 秒則併入各路段的 <code>freespeed</code>。機車降到 <span class="num">7.1 km/h</span>（中位數 <span class="num">47.5 分鐘</span>），汽車降到 <span class="num">8.7 km/h</span>（中位數 <span class="num">38.6 分鐘</span>）。0.18% 的機車旅次在 <code>endTime=30:00:00</code> 時仍未完成。平均執行分數（<code>avg_executed</code>）從 124.8 降到 107.0。</p>
+      <p class="t en">The MATSim signals contrib was tried first, but at a 1.8% sample it held vehicles for several cycles per red phase (7.4 km/h even at night), so it was dropped.</p>
+      <p class="t zh" lang="zh-Hant-TW">最初嘗試過 MATSim 的 signals 擴充模組，但在 1.8% 樣本下，每次紅燈都會讓車輛被擋好幾個週期（連深夜都只有 7.4 km/h），所以沒有採用。</p>
+    </article>
+    <article class="step" data-s="D">
+      <h2 class="en">Let scooters filter to the front</h2>
+      <h2 class="zh" lang="zh-Hant-TW">讓機車鑽到前方</h2>
+      <p class="p en">In Taipei, scooters don't wait behind cars. They squeeze between them to the front of the queue. Allow that and scooters speed up by half, to <span class="num">10.5 km/h</span>, and the typical commute falls from 47 to <span class="num">36 minutes</span>.</p>
+      <p class="p zh" lang="zh-Hant-TW">在台北，機車不會排在汽車後面，而是從車縫鑽到隊伍最前面。允許這麼做之後，機車速度提高一半，達到 <span class="num">10.5 km/h</span>，典型通勤時間從 47 分鐘降到 <span class="num">36 分鐘</span>。</p>
+      <p class="p en">Cars pay for it. Scooters that jump the queue use road and junction space that cars would have had, and cars drop from 9 to <span class="num">6.5 km/h</span>, with a typical trip rising from 39 to 45 minutes. There are twice as many scooter commuters, so overall more people come out ahead.</p>
+      <p class="p zh" lang="zh-Hant-TW">代價由汽車承擔。插隊的機車用掉了原本屬於汽車的道路與路口空間，汽車從 9 km/h 降到 <span class="num">6.5 km/h</span>，典型旅次從 39 分鐘增加到 45 分鐘。機車通勤者是汽車的兩倍，所以整體而言得利的人比較多。</p>
+      <p class="t en">Scenario D: <code>linkDynamics=SeepageQ</code>, <code>seepMode=moped</code>, <code>isSeepModeStorageFree=false</code>, so seeping scooters still use storage. Scooters reach <span class="num">10.5 km/h</span> (+48% over E), median <span class="num">35.6 min</span>. Cars fall to <span class="num">6.5 km/h</span> (−25%), median <span class="num">44.8 min</span>, and 99.96% of car trips complete. The average executed score rises from 107.0 to 113.3.</p>
+      <p class="t zh" lang="zh-Hant-TW">情境 D：<code>linkDynamics=SeepageQ</code>、<code>seepMode=moped</code>、<code>isSeepModeStorageFree=false</code>，所以鑽行的機車仍佔用儲存空間。機車達 <span class="num">10.5 km/h</span>（比 E 高 48%），中位數 <span class="num">35.6 分鐘</span>。汽車降到 <span class="num">6.5 km/h</span>（−25%），中位數 <span class="num">44.8 分鐘</span>，99.96% 的汽車旅次完成。平均執行分數從 107.0 升到 113.3。</p>
+      <p class="t en">The trade has the same shape without signals: from B to C, seepage adds 4.3 km/h for scooters and costs cars 2.8 km/h.</p>
+      <p class="t zh" lang="zh-Hant-TW">沒有號誌時，取捨的型態相同：從 B 到 C，鑽行讓機車快了 4.3 km/h，汽車慢了 2.8 km/h。</p>
+    </article>
+    <article class="step" data-s="D">
+      <h2 class="en">How far to trust this</h2>
+      <h2 class="zh" lang="zh-Hant-TW">這個結果有多可信</h2>
+      <p class="p en">The last map is the closest to a real Taipei street, but it is still a model:</p>
+      <p class="p zh" lang="zh-Hant-TW">最後這張地圖最接近真實的台北街道，但它仍然只是模型：</p>
+      <ul class="p en"><li>Every light runs the same simple pattern (42 seconds of green in 90). Real timings differ from junction to junction and aren't public.</li><li>Scooters' two-stage left turns and waiting boxes aren't modelled.</li><li>The commuters are invented: random homes, jobs pulled toward Taipei Main Station, Xinyi and Nangang, departures around 7:45 and 18:00.</li><li>Nobody switches between car, scooter or the MRT.</li><li>Three runs with different random seeds agree to within 3%, far smaller than the differences between scenarios.</li></ul>
+      <ul class="p zh" lang="zh-Hant-TW"><li>每個紅綠燈都用同樣簡單的時制（90 秒中 42 秒綠燈）。真實時制每個路口都不同，也沒有公開。</li><li>沒有模擬機車的兩段式左轉與待轉區。</li><li>通勤者是虛構的：住家隨機分布，工作地點偏向台北車站、信義與南港，出發時間集中在 7:45 和 18:00 前後。</li><li>沒有人會在汽車、機車或捷運之間轉換。</li><li>以不同隨機種子跑的三次結果相差在 3% 以內，遠小於情境之間的差異。</li></ul>
+      <ul class="t en"><li>Fixed-time signal plan everywhere (2 phases, 3 s intergreen, no offsets or coordination). There is no turn-specific capacity, no two-stage left turns and no motorcycle waiting boxes.</li><li>Demand is synthetic. Homes are uniform over urban nodes; workplaces are distance-weighted toward three business districts. Car departures follow N(07:45, 1 h) and N(18:00, 1.25 h).</li><li>There is no mode choice, and the scooter plans are frozen across scenarios. Replanning covers route and departure time only (<code>ChangeExpBeta</code> 0.8, <code>ReRoute</code> 0.1, <code>TimeAllocationMutator</code> 0.1 with <code>mutationRange=1800</code>; <code>fractionOfIterationsToDisableInnovation=0.8</code>).</li><li>At a 1.8% sample, <code>flowCapacityFactor</code> and <code>storageCapacityFactor</code> are 0.018, which coarsens queue dynamics. Across seeds, every metric stays within ±2.7% of its mean (widest: E scooter AM-peak speed).</li></ul>
+      <ul class="t zh" lang="zh-Hant-TW"><li>所有路口使用同一套定時號誌計畫（2 個時相、3 秒清道時間，沒有時差或連鎖）。沒有分轉向的容量，沒有兩段式左轉，也沒有機車停等區。</li><li>需求是合成的。住家在都市節點上均勻分布；工作地點依距離加權，偏向三個商業區。汽車出發時間服從 N(07:45, 1 h) 與 N(18:00, 1.25 h)。</li><li>沒有運具選擇，機車的計畫在各情境間固定。再規劃只涵蓋路徑與出發時間（<code>ChangeExpBeta</code> 0.8、<code>ReRoute</code> 0.1、<code>TimeAllocationMutator</code> 0.1，<code>mutationRange=1800</code>；<code>fractionOfIterationsToDisableInnovation=0.8</code>）。</li><li>在 1.8% 樣本下，<code>flowCapacityFactor</code> 與 <code>storageCapacityFactor</code> 為 0.018，使排隊動態較粗略。各種子之間，每個指標都在平均值的 ±2.7% 以內（最大者為 E 的機車晨峰速度）。</li></ul>
+    </article>
+  </div>
+  <div class="stage">
+    <div class="mapbox" id="ms"><canvas></canvas><canvas></canvas>
+      <div class="clock"><span class="clk">--:--</span><small class="onr"></small></div>
+      <div class="tag"></div><div class="load"></div>
+      <div class="mkey"><span><i class="dot" style="background:var(--free)"></i><span class="en">moving</span><span class="zh">順暢</span></span><span><i class="dot" style="background:var(--slow)"></i><span class="en">slowed</span><span class="zh">減速</span></span><span><i class="dot" style="background:var(--jam)"></i><span class="en">jammed</span><span class="zh">壅塞</span></span><span><span class="en">dot scooter ·</span><span class="zh">圓點：機車 ·</span> <i class="sq"></i> <span class="en">car</span><span class="zh">汽車</span></span></div>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+</div></section>
+
+<section class="band cmp"><div class="wrap">
+  <h2 class="en">Compare any two runs</h2>
+  <h2 class="zh" lang="zh-Hant-TW">比較任兩個情境</h2>
+  <p class="p en">Pick a scenario for each map. Both maps share one clock, pan and zoom, and the table under them puts their counts side by side.</p>
+  <p class="p zh" lang="zh-Hant-TW">為每張地圖選一個情境。兩張地圖共用同一個時鐘、平移與縮放，下方的表格把兩邊的數字並排呈現。</p>
+  <p class="t en">The maps animate seed 1 of each scenario. The difference column is right minus left. Colour is time on a link divided by its free-flow time: below 1.5× moving, 1.5–4× slowed, above 4× jammed.</p>
+  <p class="t zh" lang="zh-Hant-TW">地圖播放的是各情境的種子 1。差異欄為右減左。顏色代表在路段上花費的時間除以自由流時間：低於 1.5 倍為順暢，1.5–4 倍為減速，超過 4 倍為壅塞。</p>
+  <div class="pick">
+    <label for="sl"><span><span class="en">Left map</span><span class="zh">左側地圖</span></span><select id="sl"></select></label>
+    <button type="button" id="swap" aria-label="Swap left and right">⇄ <span class="en">Swap</span><span class="zh">對調</span></button>
+    <label for="sr"><span><span class="en">Right map</span><span class="zh">右側地圖</span></span><select id="sr"></select></label>
+  </div>
+  <div class="maps">
+    <div class="mapbox l" id="ml"><canvas></canvas><canvas></canvas><div class="clock"><span class="clk">--:--</span></div><div class="tag"></div><div class="load"></div></div>
+    <div class="mapbox r" id="mr"><canvas></canvas><canvas></canvas><div class="clock"><span class="clk">--:--</span></div><div class="tag"></div><div class="load"></div></div>
+  </div>
+  <div class="ctl">
+    <button class="pri" id="play" type="button"></button>
+    <button id="jump" type="button"><span class="en">Jump to 8:00</span><span class="zh">跳到 8:00</span></button>
+    <label for="spd"><span class="en">Speed</span><span class="zh">速度</span> <select id="spd"><option value="20"></option><option value="60" selected></option><option value="180"></option></select></label>
+    <label><input type="checkbox" id="shs" checked><span class="en">Scooters</span><span class="zh">機車</span></label>
+    <label><input type="checkbox" id="shc" checked><span class="en">Cars</span><span class="zh">汽車</span></label>
+    <button id="fit" type="button"><span class="en">Reset view</span><span class="zh">重設視角</span></button>
+  </div>
+  <div class="scroll"><table id="readout"></table></div>
+  <div class="strip" id="strip" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="180" aria-valuemax="1440"><svg id="sv"></svg></div>
+  <h3 class="en">All runs at a glance</h3>
+  <h3 class="zh" lang="zh-Hant-TW">所有情境一覽</h3>
+  <div class="scroll"><table id="matrix"></table></div>
+</div></section>
+
+<script>
+{
+const $ = id => document.getElementById(id)
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
+const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const T0 = 180, T1 = 1440, ST0 = 390, ST1 = 570
+const S = {
+  A: { p: 'Scooters only', t: 'A · scooters only', zp: '只有機車', zt: 'A · 只有機車', k: 'A_scooter' },
+  B: { p: 'Mixed traffic', t: 'B · mixed, PassingQ', zp: '混合車流', zt: 'B · 混合車流，PassingQ', k: 'B_car' },
+  E: { p: '+ traffic lights', t: 'E · + signals', zp: '+ 紅綠燈', zt: 'E · + 號誌', k: 'E_signals_noseep' },
+  D: { p: '+ lights + filtering', t: 'D · + signals + seepage', zp: '+ 紅綠燈 + 鑽車縫', zt: 'D · + 號誌 + 鑽行', k: 'D_signals' },
+  C: { p: '+ filtering, no lights', t: 'C · + seepage, no signals', zp: '+ 鑽車縫，無紅綠燈', zt: 'C · + 鑽行，無號誌', k: 'C_seepage' } }
+const ORDER = ['A', 'B', 'E', 'D', 'C'], STORY = ['A', 'B', 'E', 'D']
+let V = location.hash.includes('technical') ? 't' : 'p', LANG = location.hash.includes('zh') ? 'zh' : 'en'
+const tr = (en, zh) => LANG === 'zh' ? zh : en
+const name = k => S[k][LANG === 'zh' ? 'z' + V : V]
+
+let meta, G, nLinks, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+let tc = 420, ts = 420, playing = false, step = 60, showS = true, showC = true, storyVisible = false, active = 'B'
+const cache = {}
+
+const D = '/portfolio/scooter-seepage/'
+async function gz(url, onBytes) {
+  const r = await fetch(D + url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`)
+  const rd = r.body.getReader(), parts = []; let got = 0
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes && onBytes(got) }
+  return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+function unplane(buf) {  // columns link, entry delta, duration; each stored low bytes then high bytes (see make_map_data.py)
+  const b = new Uint8Array(buf), n = b.length / 6, T = new Uint16Array(n * 3)
+  for (let c = 0; c < 3; c++) {
+    const o = c * 2 * n; let acc = 0
+    for (let i = 0; i < n; i++) { let v = b[o + i] | b[o + n + i] << 8; if (c === 1) v = acc += v; T[i * 3 + c] = v }
+  }
+  return T
+}
+const progress = {}
+function scenario(k) {
+  if (!cache[k]) cache[k] = (async () => {
+    const [p, tr] = await Promise.all([gz(`${k}.links.gz`), gz(`${k}.trav.gz`, got => { progress[k] = got; for (const q of allPanes) if (q.key === k && !q.data) loadMsg(q) })])
+    return { P: new Float32Array(p), T: unplane(tr) }
+  })()
+  return cache[k]
+}
+function loadMsg(p) { const k = p.key, tot = meta.scenarios[k].bytes; p.load.textContent = tr(`Loading ${name(k)}… ${((progress[k] || 0) / 1e6).toFixed(1)} of ${(tot / 1e6).toFixed(1)} MB`, `載入 ${name(k)}… ${((progress[k] || 0) / 1e6).toFixed(1)} / ${(tot / 1e6).toFixed(1)} MB`) }
+
+function makePane(id, view) {
+  const box = $(id), [base, dots] = box.querySelectorAll('canvas')
+  return { box, base, dots, view, bctx: base.getContext('2d'), dctx: dots.getContext('2d'), data: null, key: null, n: null,
+    load: box.querySelector('.load'), clk: box.querySelector('.clk'), onr: box.querySelector('.onr'), tag: box.querySelector('.tag') }
+}
+const sView = { k: 1, x: 0, y: 0 }, cView = { k: 1, x: 0, y: 0 }
+const sp = makePane('ms', sView), L = makePane('ml', cView), R = makePane('mr', cView), allPanes = [sp, L, R], cmp = [L, R]
+const tOf = p => p === sp ? ts : tc
+
+async function choose(p, k) {
+  p.key = k; p.data = null; p.n = null; p.load.style.display = 'grid'; label(p); loadMsg(p)
+  if (p !== sp) { $(p === L ? 'sl' : 'sr').value = k; matrix(); readout() }
+  try {
+    const d = await scenario(k)
+    if (p.key !== k) return
+    p.data = d; p.load.style.display = 'none'; drawBase(p); drawDots(p); if (p !== sp) { readout(); drawStrip() }
+  } catch (err) { p.load.textContent = `${tr('Could not load', '無法載入')} ${name(k)}: ${err.message}` }
+}
+function label(p) { if (p.key) p.tag.textContent = p === sp ? name(p.key) : `${p === L ? tr('Left', '左') : tr('Right', '右')}: ${name(p.key)}` }
+
+function size(p) {
+  const d = devicePixelRatio || 1, w = p.box.clientWidth, h = p.box.clientHeight
+  for (const c of [p.base, p.dots]) { c.width = w * d; c.height = h * d }
+  p.bctx.setTransform(d, 0, 0, d, 0, 0); p.dctx.setTransform(d, 0, 0, d, 0, 0)
+}
+function fit(p) {
+  const w = p.box.clientWidth, h = p.box.clientHeight, s = Math.min(w / (maxX - minX), h / (maxY - minY)) * 0.94
+  Object.assign(p.view, { k: s, x: (w - (maxX - minX) * s) / 2 - minX * s, y: (h - (maxY - minY) * s) / 2 + maxY * s })
+}
+
+function drawBase(p) {
+  const c = p.bctx, w = p.box.clientWidth, h = p.box.clientHeight, v = p.view
+  c.clearRect(0, 0, w, h)
+  if (!G) return
+  c.strokeStyle = css('--road'); c.lineCap = 'round'
+  const P = p.data && p.data.P, widths = [0.5, 1, 1.8, 3]
+  for (let band = 0; band < 4; band++) {
+    c.beginPath(); c.lineWidth = widths[band] * Math.max(1, Math.sqrt(v.k * 12)) / 2; c.globalAlpha = 0.55 + band * 0.15
+    for (let i = 0; i < nLinks; i++) {
+      const o = i * 4; if (G[o] !== G[o]) continue
+      const vol = P ? P[i * 2 + 1] : 0, b = vol < 20 ? 0 : vol < 150 ? 1 : vol < 500 ? 2 : 3; if (b !== band) continue
+      c.moveTo(G[o] * v.k + v.x, v.y - G[o + 1] * v.k); c.lineTo(G[o + 2] * v.k + v.x, v.y - G[o + 3] * v.k)
+    }
+    c.stroke()
+  }
+  c.globalAlpha = 1
+}
+
+function drawDots(p) {
+  const c = p.dctx, w = p.box.clientWidth, h = p.box.clientHeight, v = p.view, t = tOf(p)
+  c.clearRect(0, 0, w, h)
+  p.clk.textContent = hm(t)
+  if (!p.data) return
+  const { P, T } = p.data, sec = t * 60, r = Math.max(1.2, Math.min(3, v.k * 6)), rc = r * 1.9
+  const paths = [[new Path2D(), new Path2D(), new Path2D()], [new Path2D(), new Path2D(), new Path2D()]], n = [[0, 0, 0], [0, 0, 0]]
+  const sS = p === sp || showS, sC = p === sp || showC
+  for (let i = 0; i < T.length; i += 3) {
+    const te = T[i + 1] * 2; if (te > sec) break
+    const raw = T[i + 2], dur = raw & 0x7fff; if (sec >= te + dur) continue
+    const car = raw >> 15, lk = T[i], o = lk * 4, ff = Math.max(P[lk * 2], 1), ratio = dur / ff
+    const col = ratio < 1.5 ? 0 : ratio < 4 ? 1 : 2; n[car][col]++
+    if (car ? !sC : !sS) continue
+    const f = Math.min(1, (sec - te) / ff), x = (G[o] + (G[o + 2] - G[o]) * f) * v.k + v.x, y = v.y - (G[o + 1] + (G[o + 3] - G[o + 1]) * f) * v.k
+    if (x < -4 || y < -4 || x > w + 4 || y > h + 4) continue
+    const s = car ? rc : r
+    paths[car][col].rect(x - s / 2, y - s / 2, s, s)
+  }
+  const cols = [css('--free'), css('--slow'), css('--jam')]
+  for (let col = 0; col < 3; col++) { c.fillStyle = cols[col]; c.fill(paths[0][col]) }
+  c.lineWidth = 1; c.strokeStyle = '#06222e'
+  for (let col = 0; col < 3; col++) { c.fillStyle = cols[col]; c.fill(paths[1][col]); c.stroke(paths[1][col]) }
+  p.n = n
+  if (p.onr) { const j = n[0][2] + n[1][2], all = n[0][0] + n[0][1] + j + n[1][0] + n[1][1]; p.onr.textContent = tr(`${all.toLocaleString()} on the road · ${all ? Math.round(100 * j / all) : 0}% jammed`, `路上 ${all.toLocaleString()} 輛 · ${all ? Math.round(100 * j / all) : 0}% 壅塞`) }
+}
+
+const get = (k, m, x) => meta.results.find(r => r.scenario === S[k].k && r.mode === m && r.metric === x)
+function board() {
+  const rows = STORY.map(k => [k, get(k, 'moped', 'median min'), get(k, 'car', 'median min')])
+  const mx = Math.max(...rows.flatMap(([, a, b]) => [a, b].filter(Boolean).map(r => +r.mean)))
+  const bar = (r, cls, top) => r ? `<i class="${cls}" style="width:${(r.mean / mx * 80).toFixed(1)}%"></i><b style="left:calc(${(r.mean / mx * 80).toFixed(1)}% + 6px);top:${top}px">${(+r.mean).toFixed(V === 't' ? 1 : 0)}</b>` : ''
+  $('board').innerHTML = `<div class="bh"><span>${V === 't' ? tr('Median trip, minutes (mean of 3 seeds)', '旅次中位數，分鐘（三個種子平均）') : tr('Typical commute, minutes', '典型通勤時間，分鐘')}</span><span class="k2"><span><i style="background:var(--sc)"></i>${tr('Scooter', '機車')}</span><span><i style="background:var(--car)"></i>${tr('Car', '汽車')}</span></span></div>` +
+    rows.map(([k, a, b]) => `<div class="brow${k === active ? ' on' : ''}"><span>${esc(name(k))}</span><span class="tr">${bar(a, 's', 0)}${bar(b, 'c', 13)}</span></div>`).join('')
+}
+
+const M = [
+  ['Scooter speed, km/h', 'Scooter mean speed, km/h', '機車速度，km/h', '機車平均速度，km/h', 'moped', 'speed km/h', 1],
+  ['Car speed, km/h', 'Car mean speed, km/h', '汽車速度，km/h', '汽車平均速度，km/h', 'car', 'speed km/h', 1],
+  ['Typical scooter commute, min', 'Scooter median trip, min', '典型機車通勤，分鐘', '機車旅次中位數，分鐘', 'moped', 'median min', -1],
+  ['Typical car commute, min', 'Car median trip, min', '典型汽車通勤，分鐘', '汽車旅次中位數，分鐘', 'car', 'median min', -1],
+  ['Scooter speed 7:30–8:30, km/h', 'Scooter AM-peak speed, km/h', '機車 7:30–8:30 速度，km/h', '機車晨峰速度，km/h', 'moped', 'AM peak km/h', 1],
+  ['Car speed 7:30–8:30, km/h', 'Car AM-peak speed, km/h', '汽車 7:30–8:30 速度，km/h', '汽車晨峰速度，km/h', 'car', 'AM peak km/h', 1],
+  ['Scooter trips finished, %', 'Scooter trips completed, %', '機車旅次完成率，%', '機車旅次完成率，%', 'moped', 'completed %', 1],
+  ['Car trips finished, %', 'Car trips completed, %', '汽車旅次完成率，%', '汽車旅次完成率，%', 'car', 'completed %', 1],
+  ['Overall score (higher is better)', 'Avg executed score', '整體分數（越高越好）', '平均執行分數', 'all', 'avg score', 1]]
+function matrix() {
+  if (!meta || !L.key || !R.key) return
+  const cls = k => k === L.key && k === R.key ? 'L' : k === L.key ? 'L' : k === R.key ? 'R' : ''
+  let h = `<thead><tr><th></th>${ORDER.map(k => `<th class="${cls(k)}">${esc(name(k))}</th>`).join('')}<th>${tr('Right vs left', '右對左')}</th></tr></thead><tbody>`
+  for (const [lp, lt, zp, zt, mode, key, dir] of M) {
+    const cell = k => { const r = get(k, mode, key); return r ? `${(+r.mean).toFixed(1)}${V === 't' ? ` <small>${(+r.min).toFixed(1)}–${(+r.max).toFixed(1)}</small>` : ''}` : '—' }
+    const a = get(L.key, mode, key), b = get(R.key, mode, key)
+    let diff = '—', dc = ''
+    if (a && b) { const d = b.mean - a.mean, pc = a.mean ? 100 * d / a.mean : 0; diff = Math.abs(d) < 0.05 ? tr('same', '相同') : `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} <small>(${d > 0 ? '+' : '−'}${Math.abs(pc).toFixed(0)}%)</small>`; dc = Math.abs(d) < 0.05 ? '' : d * dir > 0 ? 'up' : 'dn' }
+    h += `<tr><td>${LANG === 'zh' ? (V === 't' ? zt : zp) : (V === 't' ? lt : lp)}</td>${ORDER.map(k => `<td class="${cls(k)}">${cell(k)}</td>`).join('')}<td class="${dc}">${diff}</td></tr>`
+  }
+  $('matrix').innerHTML = h + '</tbody>'
+}
+function readout() {
+  const rows = [[tr('Scooters moving', '機車順暢'), 0, 0], [tr('Scooters slowed', '機車減速'), 0, 1], [tr('Scooters jammed', '機車壅塞'), 0, 2], [tr('Cars moving', '汽車順暢'), 1, 0], [tr('Cars slowed', '汽車減速'), 1, 1], [tr('Cars jammed', '汽車壅塞'), 1, 2]]
+  const val = (p, m, c) => p.n ? p.n[m][c] : null, tot = p => p.n ? p.n.flat().reduce((a, b) => a + b, 0) : null
+  const f = x => x === null ? '…' : x.toLocaleString(), df = (a, b) => a === null || b === null ? '' : b === a ? '0' : `${b > a ? '+' : '−'}${Math.abs(b - a).toLocaleString()}`
+  let h = `<thead><tr><th>${tr(`On the road at ${hm(tc)}`, `${hm(tc)} 路上車輛`)}</th><th class="L">${esc(L.key ? name(L.key) : '')}</th><th class="R">${esc(R.key ? name(R.key) : '')}</th><th>${tr('Right − left', '右 − 左')}</th></tr></thead><tbody>`
+  for (const [lab, m, c] of rows) { const a = val(L, m, c), b = val(R, m, c); h += `<tr><td>${lab}</td><td class="L">${f(a)}</td><td class="R">${f(b)}</td><td>${df(a, b)}</td></tr>` }
+  const a = tot(L), b = tot(R)
+  $('readout').innerHTML = h + `<tr><td><b>${tr('All vehicles', '所有車輛')}</b></td><td class="L"><b>${f(a)}</b></td><td class="R"><b>${f(b)}</b></td><td><b>${df(a, b)}</b></td></tr></tbody>`
+}
+
+const sv = $('sv'), strip = $('strip')
+function drawStrip() {
+  if (!meta) return
+  const W = strip.clientWidth, H = strip.clientHeight, padB = 22, padT = 18
+  const xs = m => (m - T0) / (T1 - T0) * W
+  const tot = k => meta.scenarios[k].onRoad.moped.map((v, i) => v + meta.scenarios[k].onRoad.car[i])
+  const keys = cmp.map(p => p.key).filter(Boolean)
+  const max = Math.max(1, ...keys.map(k => Math.max(...tot(k).slice(T0, T1))))
+  const ys = v => H - padB - v / max * (H - padB - padT)
+  const line = k => { const c = tot(k); let d = ''; for (let m = T0; m <= T1; m += 2) d += `${d ? 'L' : 'M'}${xs(m).toFixed(1)},${ys(c[m] || 0).toFixed(1)}`; return d }
+  const ticks = []; for (let hh = 3; hh <= 24; hh += W < 520 ? 6 : 3) ticks.push(hh)
+  sv.innerHTML = cmp.map((p, i) => p.key ? `<path d="${line(p.key)}" fill="none" stroke="${css(i ? '--right' : '--left')}" stroke-width="2.2"/>` : '').join('') +
+    ticks.map(hh => `<text x="${Math.min(Math.max(xs(hh * 60), 16), W - 20)}" y="${H - 5}" text-anchor="middle">${hm(hh * 60)}</text>`).join('') +
+    `<line x1="${xs(tc)}" x2="${xs(tc)}" y1="0" y2="${H - padB}" stroke="${css('--jam')}" stroke-width="2.5" stroke-dasharray="4 3"/>` +
+    `<text x="4" y="13">${tr(`vehicles on the road, left (dark) and right (pink) · peak ${max.toLocaleString()}`, `路上車輛數，左（深色）與右（粉紅）· 尖峰 ${max.toLocaleString()}`)}</text>`
+  strip.setAttribute('aria-valuenow', Math.round(tc)); strip.setAttribute('aria-valuetext', hm(tc))
+}
+
+function setV(v, l = LANG) {
+  V = v; LANG = l; document.body.dataset.v = v; document.body.dataset.l = l; document.documentElement.lang = l === 'zh' ? 'zh-Hant-TW' : 'en'
+  $('vp').setAttribute('aria-pressed', v === 'p'); $('vt').setAttribute('aria-pressed', v === 't')
+  $('le').setAttribute('aria-pressed', l === 'en'); $('lz').setAttribute('aria-pressed', l === 'zh')
+  const h = [l === 'zh' && 'zh', v === 't' && 'technical'].filter(Boolean).join('-')
+  history.replaceState(null, '', h ? '#' + h : location.pathname + location.search)
+  $('segv').setAttribute('aria-label', tr('Reading level', '閱讀程度')); $('swap').setAttribute('aria-label', tr('Swap left and right', '左右對調'))
+  $('strip').setAttribute('aria-label', tr('Time of day', '時間'))
+  const so = $('spd').options; so[0].textContent = tr('slow', '慢'); so[1].textContent = tr('1 min / frame', '每格 1 分鐘'); so[2].textContent = tr('3 min / frame', '每格 3 分鐘')
+  play(playing)
+  for (const p of allPanes) { if (p.key && !p.data && meta) loadMsg(p); else if (!p.key) p.load.textContent = tr('Loading…', '載入中…') }
+  for (const id of ['sl', 'sr']) for (const o of $(id).options) o.textContent = name(o.value)
+  for (const p of allPanes) label(p)
+  if (meta) { board(); matrix(); readout() }
+}
+for (const id of ['sl', 'sr']) for (const k of ORDER) { const o = document.createElement('option'); o.value = k; $(id).append(o) }
+$('vp').onclick = () => setV('p'); $('vt').onclick = () => setV('t'); $('le').onclick = () => setV(V, 'en'); $('lz').onclick = () => setV(V, 'zh')
+setV(V)
+
+function setTc(m) { tc = Math.min(T1, Math.max(T0, m)); for (const p of cmp) drawDots(p); readout(); drawStrip() }
+function frame() {
+  if (storyVisible && !reduce && sp.data) { ts += 0.4; if (ts > ST1) ts = ST0; drawDots(sp) }
+  if (playing) { tc += step / 60; if (tc >= T1) tc = T0; setTc(tc) }
+  requestAnimationFrame(frame)
+}
+function play(on) { playing = on; $('play').textContent = on ? tr('Pause', '暫停') : tr('Play', '播放') }
+$('play').onclick = () => play(!playing)
+$('jump').onclick = () => { play(false); setTc(480) }
+$('spd').onchange = e => { step = +e.target.value }
+$('shs').onchange = e => { showS = e.target.checked; setTc(tc) }
+$('shc').onchange = e => { showC = e.target.checked; setTc(tc) }
+$('fit').onclick = () => { fit(L); for (const p of cmp) { drawBase(p); drawDots(p) } }
+$('sl').onchange = e => choose(L, e.target.value)
+$('sr').onchange = e => choose(R, e.target.value)
+$('swap').onclick = () => { const a = L.key, b = R.key; choose(L, b); choose(R, a) }
+const seek = e => { const r = strip.getBoundingClientRect(); setTc(T0 + (e.clientX - r.left) / r.width * (T1 - T0)) }
+strip.addEventListener('pointerdown', e => { strip.setPointerCapture(e.pointerId); seek(e); strip.onpointermove = seek })
+strip.addEventListener('pointerup', () => { strip.onpointermove = null })
+strip.addEventListener('keydown', e => { if (e.key === 'ArrowRight') setTc(tc + 5); else if (e.key === 'ArrowLeft') setTc(tc - 5); else return; e.preventDefault() })
+
+function zoom(f, cx, cy) { const v = cView, k = Math.min(Math.max(v.k * f, 0.005), 2); f = k / v.k; v.x = cx - (cx - v.x) * f; v.y = cy - (cy - v.y) * f; v.k = k }
+for (const p of cmp) {
+  const pts = new Map(); let lastDist = 0
+  const redraw = () => { for (const q of cmp) { drawBase(q); if (!playing) drawDots(q) } }
+  p.box.addEventListener('pointerdown', e => { p.box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); p.box.style.cursor = 'grabbing' })
+  p.box.addEventListener('pointerup', e => { pts.delete(e.pointerId); lastDist = 0; p.box.style.cursor = 'grab' })
+  p.box.addEventListener('pointercancel', e => { pts.delete(e.pointerId); lastDist = 0 })
+  p.box.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !G) return
+    const [ox, oy] = pts.get(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY])
+    if (pts.size === 1) { cView.x += e.offsetX - ox; cView.y += e.offsetY - oy }
+    else { const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (lastDist) zoom(dist / lastDist, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); lastDist = dist }
+    redraw()
+  })
+  p.box.addEventListener('wheel', e => { if (!G) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); redraw() }, { passive: false })
+}
+const resized = new ResizeObserver(() => { if (!G) return; for (const p of allPanes) size(p); fit(sp); fit(L); for (const p of allPanes) { drawBase(p); drawDots(p) } })
+for (const p of allPanes) resized.observe(p.box)
+const stripRO = new ResizeObserver(drawStrip); stripRO.observe(strip)
+
+function activate(el) {
+  for (const s of document.querySelectorAll('.step')) s.classList.toggle('on', s === el)
+  const k = el.dataset.s; if (k === active && sp.key) return
+  active = k; if (meta) { board(); if (G) choose(sp, k) }
+}
+const steps = [...document.querySelectorAll('.step')], phone = matchMedia('(max-width: 820px)'), stage = document.querySelector('.stage')
+function pickStep() {  // a chapter takes over once its heading is in the top 40% of the reading area (below the sticky map on phones)
+  const top = phone.matches ? stage.getBoundingClientRect().bottom : 0, line = top + (innerHeight - top) * 0.4
+  activate(steps.findLast((s, i) => i === 0 || s.querySelector('h2.' + LANG).getBoundingClientRect().top < line))
+}
+addEventListener('scroll', pickStep, { passive: true }); addEventListener('resize', pickStep)
+const stageIO = new IntersectionObserver(es => { storyVisible = es[0].isIntersecting }, { threshold: 0.2 })
+
+;(async () => {
+  try {
+    meta = await (await fetch(D + 'meta.json')).json()
+    board()
+    G = new Float32Array(await gz('geom.gz')); nLinks = G.length / 4
+    for (let i = 0; i < nLinks; i++) { const o = i * 4; if (G[o] !== G[o]) continue
+      minX = Math.min(minX, G[o], G[o + 2]); maxX = Math.max(maxX, G[o], G[o + 2]); minY = Math.min(minY, G[o + 1], G[o + 3]); maxY = Math.max(maxY, G[o + 1], G[o + 3]) }
+    for (const p of allPanes) size(p)
+    fit(sp); fit(L); ts = reduce ? 480 : 420; tc = 480
+    pickStep()
+    stageIO.observe(sp.box)
+    await choose(sp, active)
+    requestAnimationFrame(frame)
+    await Promise.all([choose(L, 'E'), choose(R, 'D')])
+  } catch (err) { for (const p of allPanes) p.load.textContent = tr('Could not load the simulation data: ', '無法載入模擬資料：') + err.message }
+})()
+}
+</script>
+</body>
+</html>
