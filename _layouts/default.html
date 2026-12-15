@@ -9,10 +9,12 @@
 <link rel="stylesheet" href="{{ '/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
 <body{% if page.landing %} class="landing"{% elsif page.wide %} class="wide"{% endif %}>
-<nav>
+{% if page.collection %}{% assign section = site.nav | where: "collection", page.collection | first %}{% endif %}
+{% if section %}<a class="back" href="{{ section.url | relative_url }}">← {{ section.title }}</a>
+{% else %}<nav>
   <a href="{{ '/' | relative_url }}"><b>{{ site.title }}</b></a>
-  {% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% elsif n.collection and page.collection == n.collection %} aria-current="true"{% endif %}>{{ n.title }}</a>{% endfor %}
-</nav>
+  {% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% endif %}>{{ n.title }}</a>{% endfor %}
+</nav>{% endif %}
 <main>
 {{ content }}
 </main>
