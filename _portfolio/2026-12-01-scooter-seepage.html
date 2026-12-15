@@ -59,6 +59,7 @@ code{font-size:.9em;background:var(--tint);padding:1px 5px;border-radius:4px;ove
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%}
 .clock{position:absolute;top:12px;left:14px;color:#dff1f7;font:700 clamp(24px,3.2vw,38px)/1 "Space Grotesk","Noto Sans TC",sans-serif;pointer-events:none}
 .onr{display:flex;width:clamp(110px,14vw,170px);height:8px;margin-top:10px;border-radius:4px;overflow:hidden;background:#123848}
+.onn{display:block;font:400 13px/1.5 Inter,"Noto Sans TC",sans-serif;color:#9cc3d1;margin-top:6px}.onn b{color:#dff1f7;font-weight:600}.onn span{margin-right:10px;white-space:nowrap}.onn[hidden]{display:none}
 #sp{pointer-events:auto;margin-top:10px;background:#06222ecc;color:#dff1f7;border-color:#dff1f7}#sp:hover{background:#0a2a38}
 .onr i{flex:0 0 0;transition:flex-grow .6s linear}.onr i:nth-child(1){background:var(--free)}.onr i:nth-child(2){background:var(--slow)}.onr i:nth-child(3){background:var(--jam)}
 .tag{position:absolute;top:12px;right:12px;font:600 14px Inter,"Noto Sans TC",sans-serif;color:#06222e;background:#dff1f7;border-radius:6px;padding:3px 9px;pointer-events:none;max-width:60%;text-align:right}
@@ -182,7 +183,7 @@ svg text{font:13px Inter,"Noto Sans TC",sans-serif;fill:var(--mute);paint-order:
   </div>
   <div class="stage">
     <div class="mapbox" id="ms"><canvas></canvas><canvas></canvas>
-      <div class="clock"><span class="clk">--:--</span><span class="onr" role="img"><i></i><i></i><i></i></span><button type="button" id="sp"></button></div>
+      <div class="clock"><span class="clk">--:--</span><span class="onr" role="img"><i></i><i></i><i></i></span><small class="onn" hidden></small><button type="button" id="sp"></button></div>
       <div class="tag"></div><div class="load"></div>
       <div class="mkey"><span><i class="dot" style="background:var(--free)"></i><span class="en">moving</span><span class="zh">順暢</span></span><span><i class="dot" style="background:var(--slow)"></i><span class="en">slowed</span><span class="zh">減速</span></span><span><i class="dot" style="background:var(--jam)"></i><span class="en">jammed</span><span class="zh">壅塞</span></span><span><span class="en">dot scooter ·</span><span class="zh">圓點：機車 ·</span> <i class="sq"></i> <span class="en">car</span><span class="zh">汽車</span></span></div>
     </div>
@@ -272,7 +273,7 @@ function loadMsg(p) { const k = p.key, tot = meta.scenarios[k].bytes; p.load.tex
 function makePane(id, view) {
   const box = $(id), [base, dots] = box.querySelectorAll('canvas')
   return { box, base, dots, view, bctx: base.getContext('2d'), dctx: dots.getContext('2d'), data: null, key: null, n: null,
-    load: box.querySelector('.load'), clk: box.querySelector('.clk'), onr: box.querySelector('.onr'), tag: box.querySelector('.tag') }
+    load: box.querySelector('.load'), clk: box.querySelector('.clk'), onr: box.querySelector('.onr'), onn: box.querySelector('.onn'), tag: box.querySelector('.tag') }
 }
 const sView = { k: 1, x: 0, y: 0 }, cView = { k: 1, x: 0, y: 0 }
 const sp = makePane('ms', sView), L = makePane('ml', cView), R = makePane('mr', cView), allPanes = [sp, L, R], cmp = [L, R]
@@ -344,6 +345,12 @@ function drawDots(p) {
   if (p.onr) {  // share of vehicles moving / slowed / jammed; the bar eases so it reads at a glance
     const c = [0, 1, 2].map(i => n[0][i] + n[1][i]), all = c[0] + c[1] + c[2]
     c.forEach((v, i) => { p.onr.children[i].style.flexGrow = v })
+    p.onn.hidden = !storyPaused
+    if (storyPaused) {  // numbers only when still: while playing they change too fast to read
+      const pc = v => all ? Math.round(100 * v / all) : 0, cols = ['--free', '--slow', '--jam'], labs = [tr('moving', '順暢'), tr('slowed', '減速'), tr('jammed', '壅塞')]
+      p.onn.innerHTML = tr(`<b>${all.toLocaleString()}</b> on the road`, `路上 <b>${all.toLocaleString()}</b> 輛`) + '<br>' +
+        c.map((v, i) => `<span><i class="dot" style="background:var(${cols[i]})"></i> <b>${pc(v)}%</b> ${labs[i]}</span>`).join('')
+    }
     p.onr.setAttribute('aria-label', tr(`${all.toLocaleString()} on the road, ${all ? Math.round(100 * c[2] / all) : 0}% jammed`, `路上 ${all.toLocaleString()} 輛，${all ? Math.round(100 * c[2] / all) : 0}% 壅塞`))
   }
 }
@@ -433,7 +440,7 @@ function frame() {
   if (playing) { tc += step / 60; if (tc >= T1) tc = T0; setTc(tc) }
   requestAnimationFrame(frame)
 }
-function play(on) { playing = on; $('play').textContent = on ? tr('Pause', '暫停') : tr('Play', '播放'); $('sp').textContent = storyPaused ? tr('Play', '播放') : tr('Pause', '暫停') }
+function play(on) { playing = on; $('play').textContent = on ? tr('Pause', '暫停') : tr('Play', '播放'); $('sp').textContent = storyPaused ? tr('Play', '播放') : tr('Pause', '暫停'); drawDots(sp) }
 $('sp').onclick = () => { storyPaused = !storyPaused; play(playing) }
 $('play').onclick = () => play(!playing)
 $('jump').onclick = () => { play(false); setTc(480) }
