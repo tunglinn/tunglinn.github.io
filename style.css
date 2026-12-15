@@ -1,4 +1,4 @@
-:root { --ink: #1a1a1a; --mute: #6b6b6b; --line: #e4e4e4; --link: #0a6b45; }
+:root { --ink: #1a1a1a; --mute: #6b6b6b; --line: #e4e4e4; --tint: #f4f4f2; --link: #0a6b45; --good: #2b8a3e; --warn: #f59f00; --bad: #e03131; }
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 42rem; padding: 1.5rem; font: 17px/1.55 system-ui, sans-serif; color: var(--ink); }
 a { color: var(--link); }
@@ -8,12 +8,25 @@ nav a[aria-current] { text-decoration: underline; }
 h1 { font-size: 1.6rem; margin: 2rem 0 .25rem; }
 h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
 .meta, footer, time, small { color: var(--mute); font-size: .9rem; }
+.back { display: inline-block; margin-top: 1.5rem; font-size: .9rem; }
+.back + h1 { margin-top: .5rem; }
 ul.updates { list-style: none; padding: 0; }
 ul.updates li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
 small { display: block; }
 time { margin-right: .5rem; font-variant-numeric: tabular-nums; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); }
 footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+/* Wide pages: interactive portfolio work */
+.wide { max-width: 72rem; }
+button, select { font: inherit; font-size: .9rem; color: var(--ink); background: #fff; border: 1px solid var(--ink); border-radius: 4px; min-height: 2.5rem; padding: 0 .8rem; cursor: pointer; }
+button:hover, select:hover { background: var(--tint); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+th, td { padding: .5rem .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--mute); font-weight: 600; font-size: .8rem; vertical-align: bottom; }
+td small { display: inline; font-size: .8rem; }
+code { font-size: .85em; background: var(--tint); padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; }
 
 /* Landing: one screen, no scroll */
 .landing { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }

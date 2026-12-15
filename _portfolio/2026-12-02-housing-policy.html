@@ -2,60 +2,35 @@
 title: Housing Policy Matcher
 dates: 2026
 description: Rate your city's housing problems and find which of 50 cities in UN-Habitat's World Cities Report 2026 faced the same ones, and which of their policies worked.
-layout: none
+wide: true
 ---
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Match Housing Challenges to Policies</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work tool, calm and exact, like a planning office's reference sheet
-   IDEA a zoning-map legend: you tick the conditions on your ground, the map key returns the places that look like yours
-   PICTURE the live ranked match bars, drawn large, each opening into what worked and what failed
-   COLOUR land white-cream ground, sea-blue panel, ink, contour brown for mixed, route magenta for failed, deep teal for worked
-   TYPE Overpass 800 titles + Overpass text
-   LAYOUT laptop: challenge legend left 340px, ranking right; below, full-width worked / failed columns. phone: title, results, then challenges */
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eef1);--sea:light-dark(#bfe3ee,#173643);--panel:light-dark(#ffffff,#122833);--rule:light-dark(#d5dcd8,#2a4552);--mute:light-dark(#4d5f68,#9fb4bd);--w:light-dark(#0b7a5a,#4fd0a6);--f:light-dark(#d6127e,#ff6db5);--m:light-dark(#a8551b,#e59a5e);--bar:light-dark(#13242e,#bfe3ee)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-header.band{background:var(--sea);padding-bottom:20px}
-h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-h2{font-weight:800;font-size:22px;line-height:1.2;margin:0 0 12px}
+/* Layout for this page only. Colours and controls come from /style.css. */
+:root{--sea:var(--tint);--panel:#fff;--rule:var(--line);--w:var(--good);--f:var(--bad);--m:var(--warn);--bar:var(--ink);--bg:#fff}
 h3{font-size:16px;margin:0 0 6px}
-.lede{max-width:68ch;margin:0;color:var(--ink)}
 .small{font-size:13px;color:var(--mute)}
 .grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
-.legend{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.legend{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:18px}
 fieldset{border:0;margin:0 0 14px;padding:0}
-legend{font-weight:800;font-size:14px;margin-bottom:6px;padding:0}
-.chip{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:8px;cursor:pointer;line-height:1.25}
+legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}
+.chip{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:4px;cursor:pointer;line-height:1.25}
 .chip:hover{background:color-mix(in srgb,var(--sea) 55%,transparent)}
 .chip input{width:20px;height:20px;flex:none;accent-color:var(--ink);margin:0}
 .chip:has(input:checked){background:var(--sea);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--ink);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
-button:hover{background:var(--sea)}
-button:focus-visible,select:focus-visible,.chip:has(input:focus-visible),.case>button:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+button:focus-visible,select:focus-visible,.chip:has(input:focus-visible),.case>button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .preset{font-size:14px;padding:6px 12px}
-label.sel{display:block;font-weight:800;font-size:14px;margin:4px 0 6px}
+label.sel{display:block;font-weight:700;font-size:14px;margin:4px 0 6px}
 select{width:100%}
 .head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
-.big{font-weight:800;font-size:clamp(40px,6vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.big{font-weight:700;font-size:clamp(40px,6vw,64px);line-height:1;font-variant-numeric:tabular-nums}
 .list{display:grid;gap:8px}
-.case{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.case{background:var(--panel);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
 .case>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 4.2em;gap:4px 14px;width:100%;padding:12px 16px;cursor:pointer;min-height:44px}
 .case>button:hover{background:color-mix(in srgb,var(--sea) 40%,transparent)}
-.nm{font-weight:800}
+.nm{font-weight:700}
 .nm span{font-weight:400;color:var(--mute)}
-.pct{font-weight:800;font-size:22px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center}
+.pct{font-weight:700;font-size:22px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center}
 .track{height:10px;background:color-mix(in srgb,var(--sea) 70%,transparent);border-radius:5px;overflow:hidden}
 .fill{height:100%;background:var(--bar);border-radius:5px;transition:width .35s ease}
 .shared{grid-column:1/-1;font-size:13px;color:var(--mute)}
@@ -63,32 +38,31 @@ select{width:100%}
 .detail p{margin:10px 0}
 .pol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .pol li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:10px}
-.tag{font-size:13px;font-weight:800;border-radius:6px;padding:2px 0;text-align:center;align-self:start;color:#fff;white-space:nowrap}
-.tw{background:var(--w)}.tf{background:var(--f)}.tm{background:var(--m)}
-:root:not([data-theme=light]) .tag{color:light-dark(#fff,#0d1c24)}
+.tag{font-size:13px;font-weight:700;border-radius:6px;padding:2px 0;text-align:center;align-self:start;color:#fff;white-space:nowrap}
+.tw{background:var(--w)}.tf{background:var(--f)}.tm{background:var(--m);color:var(--ink)}
 .why{color:var(--mute);font-size:15px}
-.empty{background:var(--panel);border:1px dashed var(--mute);border-radius:10px;padding:24px}
-.lower{border-top:1px solid var(--rule)}
+.empty{background:var(--panel);border:1px dashed var(--mute);border-radius:4px;padding:24px}
+.lower{margin-top:2rem;border-top:1px solid var(--rule)}
+.legend h2{margin-top:0}
 details{margin-top:20px}
-summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rate{display:grid;gap:4px;margin-bottom:10px}
 .rate>span{font-size:15px;line-height:1.3}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ink);border-radius:4px;overflow:hidden}
 .seg label{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;cursor:pointer;text-align:center;line-height:1.2;padding:0 4px}
 .seg label+label{border-left:1px solid var(--rule)}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:800}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:700}
 .seg label:has(input[value="1"]:checked){background:var(--sea);color:var(--ink)}
-.seg label:has(input:focus-visible){outline:3px solid var(--f);outline-offset:-3px}
+.seg label:has(input:focus-visible){outline:2px solid var(--link);outline-offset:-3px}
 .what{margin:4px 0 0}
 .lab{display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 10px;margin:6px 0 0;font-size:15px}
 .lab dt{color:var(--mute);font-size:13px;padding-top:2px}
 .lab dd{margin:0}
 .filt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:800}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
 .none{color:var(--mute)}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
 thead th{text-align:left;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 12px;vertical-align:bottom;font-weight:600}
 td{border-bottom:1px solid var(--rule);padding:12px;vertical-align:top}
 td.pn{width:34%}
@@ -96,20 +70,20 @@ td.pn b{font-size:16px;line-height:1.3;display:block}
 .also{font-size:13px;color:var(--mute);margin-top:6px}
 td.wh{width:22%;font-size:14px}
 td.wh b{display:block;font-size:15px;line-height:1.3}
-td.wh .pc{font-weight:800;white-space:nowrap}
+td.wh .pc{font-weight:700;white-space:nowrap}
 td.wh .small{margin-top:4px}
 td.res{width:6.5em}
 .tk{font-size:13px;margin-top:6px;color:var(--mute)}
 tr.grp th{background:var(--sea);text-align:left;padding:14px 12px;font-weight:400;border-top:14px solid var(--bg)}
 tbody:first-of-type tr.grp th{border-top:0}
-.gname{font-weight:800;font-size:19px;margin-right:10px}
-.gpct{font-weight:800;white-space:nowrap}
+.gname{font-weight:700;font-size:19px;margin-right:10px}
+.gpct{font-weight:700;white-space:nowrap}
 .gsit{margin-top:4px;max-width:80ch}
 .gmeta{font-size:13px;margin-top:4px;color:var(--ink)}
 .pol.tv{gap:0}
 .pol.tv li{grid-template-columns:4.6em 14px minmax(0,1fr);gap:12px;padding-bottom:16px}
 .pol.tv .tag{display:inline-block;padding:2px 8px;margin:0 8px 4px 0;vertical-align:1px}
-.ty{font-size:13px;font-weight:800;text-align:right;padding-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ty{font-size:13px;font-weight:700;text-align:right;padding-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rail{position:relative}
 .rail::before{content:"";position:absolute;left:6px;top:4px;bottom:-20px;width:2px;background:var(--rule)}
 .pol.tv li:last-child .rail::before{display:none}
@@ -117,19 +91,12 @@ tbody:first-of-type tr.grp th{border-top:0}
 .tk a{color:inherit}
 .pol b a{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
 a.yl{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
-.flab{font-weight:800;font-size:14px;margin:0 0 6px}
+.flab{font-weight:700;font-size:14px;margin:0 0 6px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.results{order:-1}}
 @media(max-width:600px){.pol.tv li{grid-template-columns:4.2em 14px minmax(0,1fr);gap:8px}.ty{white-space:normal}.pol li{grid-template-columns:minmax(0,1fr)}.tag{justify-self:start;padding:2px 8px}.lab{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack tr.grp{display:block;padding:0}.stack tr.grp th{display:block}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;border:0;padding:4px 0;width:auto}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
 @media(prefers-reduced-motion:reduce){.fill{transition:none}}
 </style>
-</head>
-<body>
-<header class="band"><div class="wrap">
-<h1>Which cities have faced your city's housing problems?</h1>
-<p class="lede">Rate how serious each challenge is in your city. The tool ranks 50 cities and programmes from UN-Habitat's <i>World Cities Report 2026</i> by how closely their challenges match yours, then shows which policies worked or failed there, and why.</p>
-</div></header>
-
-<main class="band"><div class="wrap">
+<div>
 <div class="grid">
 <aside class="legend" aria-label="Your city's challenges">
 <h2>Your city's challenges</h2>
@@ -154,9 +121,9 @@ a.yl{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-u
 <div class="row" style="margin-top:12px"><button id="more" type="button"></button></div>
 </section>
 </div>
-</div></main>
+</div>
 
-<section class="band lower"><div class="wrap">
+<section class="lower">
 <h2>Lessons for your city</h2>
 <p id="lnote" style="margin:0 0 14px;max-width:70ch"></p>
 <div id="lessons"></div>
@@ -165,7 +132,7 @@ a.yl{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-u
 <p>Each case is tagged with the challenges the report describes for it. The match is a weighted Dice overlap between your ratings and the case's tags: "Some" counts 1 and "Major" counts 2. The score is twice the weight you share with a case, divided by your total weight plus the weight of all the case's tags (its tags count 1 each, or your rating where you share them). If you pick an income level, a case in the same group keeps its full score, an adjacent group keeps 92.5% and a distant group keeps 85%. Each policy is also tagged with the challenges it addresses, which fills the "Tackles your" line, and with one or more of eight policy themes, which group the table. Themes are ordered by how much their policies tackle the challenges you rated, with Major counting double.</p>
 <p class="small">The cases and figures come from UN-Habitat, <i>World Cities Report 2026: The Global Housing Crisis, Pathways to Action</i>. Box and section numbers point to where each case appears. The challenge tags, the "mixed" verdicts, the income groupings and the plain-language policy descriptions and the theme grouping are my reading of the report, not UN-Habitat's own wording or classification. As the report warns, a good match does not mean a policy will transfer: wealth, governance and land systems differ.</p>
 </details>
-</div></section>
+</section>
 
 <script>
 {
@@ -577,5 +544,3 @@ if(saved&&['','H','M','L'].includes(saved.ctx))$('ctx').value=saved.ctx;
 drawControls();render();
 }
 </script>
-</body>
-</html>

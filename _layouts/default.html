@@ -8,10 +8,10 @@
 {% if map %}<style>:root { --map: url("{{ map.path | relative_url }}"); }</style>{% endif %}
 <link rel="stylesheet" href="{{ '/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
-<body{% if page.landing %} class="landing"{% endif %}>
+<body{% if page.landing %} class="landing"{% elsif page.wide %} class="wide"{% endif %}>
 <nav>
   <a href="{{ '/' | relative_url }}"><b>{{ site.title }}</b></a>
-  {% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% endif %}>{{ n.title }}</a>{% endfor %}
+  {% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% elsif n.collection and page.collection == n.collection %} aria-current="true"{% endif %}>{{ n.title }}</a>{% endfor %}
 </nav>
 <main>
 {{ content }}
