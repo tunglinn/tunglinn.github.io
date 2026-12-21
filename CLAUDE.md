@@ -14,6 +14,8 @@ Plain Jekyll on GitHub Pages. No theme, no build step, no npm.
 - Reading: _data/reading.yml (newest first; add finished: date when done)
 - Projects: _projects/YYYY-MM-DD-<name>.md (description, demo, repo, updates)
 - Portfolio: _portfolio/YYYY-MM-DD-<name>.md (role, org, dates, description)
+- Thoughts: _data/thoughts.yml (newest first; replies oldest first)
+- To add a thought, reflection, or status update: python3 _scripts/site.py (a menu)
 - Notebook: _posts/YYYY-MM-DD-title.md
 - Nav: _config.yml
 - Images: img/<name>.<ext>, where <name> matches the item's file without the date. Picked up automatically.

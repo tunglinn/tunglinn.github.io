@@ -1,0 +1,8 @@
+---
+title: Thoughts
+permalink: /thoughts/
+---
+<h1>Thoughts</h1>
+<ul class="updates">{% for t in site.data.thoughts %}{% assign n = site.data.thoughts.size | minus: forloop.index0 %}
+<li id="{{ n }}"><small><a href="#{{ n }}"><time>{{ t.date }}</time></a></small>{{ t.text | markdownify }}
+{% for r in t.replies %}<blockquote><small><time>{{ r.date }}</time></small>{{ r.text | markdownify }}</blockquote>{% endfor %}</li>{% endfor %}</ul>

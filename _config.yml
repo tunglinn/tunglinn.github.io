@@ -22,5 +22,6 @@ nav:
   - { title: Resume, url: /resume/ }
   - { title: Passion Projects, url: /projects/, collection: projects }
   - { title: Notebook, url: /notebook/, collection: posts }
+  - { title: Thoughts, url: /thoughts/ }
   - { title: Reading, url: /reading/ }
   - { title: Sitemap, url: /sitemap/ }

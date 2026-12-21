@@ -10,7 +10,7 @@ h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; text-transform: uppercase; letter
 .meta, footer, time, small { color: var(--mute); font-size: .9rem; }
 .back { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; height: var(--back); background: #fff; border-bottom: 1px solid var(--line); font-size: .9rem; }
 ul.updates { list-style: none; padding: 0; }
-ul.updates li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+ul.updates > li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
 small { display: block; }
 time { margin-right: .5rem; font-variant-numeric: tabular-nums; }
 blockquote { margin: 0; padding-left: 1rem; border-left: 3px solid var(--line); }

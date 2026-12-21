@@ -12,10 +12,12 @@ flowchart LR
   update["<b>Status update</b><br>date<br>text<br>commit"]
   post["<b>Notebook post</b> ({{ site.posts.size }})<br>title<br>date<br>body"]
   reading["<b>Reading</b> ({{ site.data.reading.size }})<br>title<br>author<br>type<br>link<br>comment<br>finished"]
+  thought["<b>Thought</b> ({{ site.data.thoughts.size }})<br>date<br>text<br>replies"]
   home --> portfolio
   home --> resume
   home --> project --> update
   home --> post
+  home --> thought
   home --> reading
 </pre>
 
